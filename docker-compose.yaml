@@ -76,10 +76,16 @@ services:
     volumes:
       # - /mnt/bigdrives/tflogs/db:/var/lib/postgresql/data
       -  /mnt/bigdrives/deadlockstuff/db:/var/lib/postgresql/data
+      - ./pg-indexes:/pg-indexes
       # - /mnt/bigdrives/tflogs/logs.sql:/var/logs.sql
       # - ./dump:/var/bvmountIonlyhavelike7terrabytesofstoragepleasebekindtomethankyouloveyou
     restart: unless-stopped
   update:
+    logging:
+      driver: json-file
+      options:
+        mode: "non-blocking"
+        max-buffer-size: "4m"
     build:
       context: ./
       dockerfile: ./dockerfile

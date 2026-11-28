@@ -3,6 +3,7 @@ venv
 
 db
 chatfilters/*
+/pg-indexes/
 
 # MacOS
 .DS_Store

@@ -143,7 +143,7 @@ def parsegame(game,i=0):
             if hasalreadybeendone and hasalreadybeendone[0]:
                 query.execute("INSERT INTO match (match_id,parsedcorrectly) VALUES (%s,%s) ON CONFLICT (match_id) DO UPDATE SET parsedcorrectly = %s",(game["match"]["match_id"],True,True))
                 query.commit()
-                print("big panic! tried to overwrite a saved row")
+                print("big panic! tried to overwrite a saved row",game["match"]["match_id"])
                 return
             query.execute("DELETE FROM match WHERE match_id = %s",(game["match"]["match_id"],))
             query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s)",(game["match"]["match_id"],False,int(time.time())))
@@ -259,7 +259,7 @@ def geturls():
     print("got a request for", requested, "demos from", request.headers["token"],
           "finished demos:", payload.get("finished_count", "unknown"))
     toparse = []
-    while len(toparse) < requested:
+    while len(toparse) < min(requested,10):
         with lock:
             new = list(itertools.islice(games,requested-len(toparse)))
         toparse.extend(list(filter(bool,map(lambda x: x(),new))))
