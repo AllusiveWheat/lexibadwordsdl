@@ -1,5 +1,6 @@
 from contextvars import ContextVar
 from psycopg2 import pool
+from psycopg2.extras import execute_values
 from cachetools import cached, LRUCache, TTLCache
 import os
 import re
@@ -161,6 +162,9 @@ class querywrapper:
 
     def fetchall(self):
         return self.c.fetchall()
+
+    def execute_values(self, sql, rows, page_size=500):
+        return execute_values(self.c, sql, rows, page_size=page_size)
 
     def fetchone(self):
         return self.c.fetchone()
