@@ -24,6 +24,7 @@ with open("tokens.txt","r") as f:
 
 def getnewgames():
     while True:
+        now = time.time()
         with querywrapper() as query:
             query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 1000",(int(time.time())-3600*6,))
             unfinisheddownloads = query.fetchall()
@@ -49,9 +50,20 @@ def getnewgames():
         print("pulled matches")
 
         # yield list(map(lambda x: x["match_id"],r.json()))
-        yield from map(lambda x: functools.partial(makegamebetter,x),response)
+        print("got matches in",f"{time.time() - now:.3f}")
+        with ThreadPoolExecutor(max_workers=20) as executor:
+            games = [
+                executor.submit(makegamebetter, game) for game in response
+            ]
+
+            for game in filter(bool,map(lambda x: x.result() ,as_completed(games))):
+                yield game
+            
+
+        # yield from map(lambda x: functools.partial(makegamebetter,x),response)
 
 def makegamebetter(matchid):
+    now = time.time()
     with querywrapper() as query:
         query.execute("SELECT parsedcorrectly FROM match WHERE match_id = %s LIMIT 1",(matchid,))
         output = query.fetchone()
@@ -80,6 +92,8 @@ def makegamebetter(matchid):
     elif "demo_url" not in r.json():
         print("bad json for",matchid)
         return 
+    if (time.time() - now > 5):
+        print("took a realy long time doing matchid",matchid)
     return r.json()["demo_url"]
 
 
@@ -256,15 +270,16 @@ def submitdemo():
 def geturls():
     payload = request.get_json()
     requested = payload["count"]
+    now = time.time()
     print("got a request for", requested, "demos from", request.headers["token"],
           "finished demos:", payload.get("finished_count", "unknown"))
-    toparse = []
-    while len(toparse) < min(requested,10):
-        with lock:
-            new = list(itertools.islice(games,requested-len(toparse)))
-        toparse.extend(list(filter(bool,map(lambda x: x(),new))))
+
+    with lock:
+        demos = list(itertools.islice(games,requested))
+        
     # print(toparse)
-    return toparse
+    print("sent",len(demos),"demos to",request.headers["token"],"in",f"{time.time()-now:.3f} seconds")
+    return demos
 
 
 if __name__ == "__main__":
