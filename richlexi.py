@@ -201,7 +201,10 @@ import random
 import time
 import threading
 from rich.live import Live
-from rich.table import Table
+from rich.table import Column, Table
+from rich.progress import Progress, MofNCompleteColumn, TextColumn ,BarColumn,TaskProgressColumn,ProgressColumn
+from rich.text import Text
+from copy import copy
 lock = threading.Lock()
 callbacks = {}
 def on(thing,sync="thread"):
@@ -216,9 +219,100 @@ def callback(name,*stuff,**morestuff):
     for callback in callbacks.get(name,[]):
         if callback["sync"] == "thread":
             threading.Thread(target=callback["func"],daemon=True,args=(*stuff,),kwargs=morestuff).start()
+class LastSeenColumn(ProgressColumn):
+    def render(self, task):
+        seconds = max(0, int(time.time()) - task.fields["lastseen"])
+        return Text(f"seen {seconds}s ago")
+class TaskBarColumn(BarColumn):
+    def render(self, task):
+        bar = super().render(task)
+        if "complete_style" in task.fields:
+            bar.complete_style = bar.finished_style = task.fields["complete_style"]
+        return bar
 
 
+class OrderedProgress(Progress):
+    def get_renderables(self):
+        rows = [copy(task) for task in self.tasks]
+        total = sum(row.completed for row in rows)
 
+        for row in rows:
+            row.total = total
+            # row.complete_style=(random.randint(1,200))
+
+        rows.sort(key=lambda row: row.completed, reverse=True)
+        yield self.make_tasks_table(rows)
+
+tabledata = {"completed": 0, "democorrect": 0, "demoretry": 0, "demobad": 0}
+progress = Progress(
+    TextColumn("[progress.description]{task.description}"),
+    TaskBarColumn(pulse_style="yellow", complete_style="cyan", finished_style="green"),
+    MofNCompleteColumn("/", table_column=Column(justify="right")),
+    TaskProgressColumn(justify="right"),
+    TextColumn("{task.fields[moreinfo]}"),
+)
+progress.start()
+tasks = {}
+downloadertasks = {}
+tasks["main"] = progress.add_task(
+    "[red]batch progress", total=1000, start=False, complete_style="cyan",moreinfo =""
+)
+tasks["salted"] = progress.add_task("[red]demo urls", total=1000, start=False, complete_style="magenta",moreinfo="")
+downloaderprogress = OrderedProgress(    TextColumn("[progress.description]{task.description}"),
+    TaskBarColumn(pulse_style="yellow", complete_style="cyan", finished_style="green"),
+    MofNCompleteColumn("/", table_column=Column(justify="right")),
+    TaskProgressColumn(justify="right"), LastSeenColumn())
+downloaderprogress.start()
+@on("loadinggames")
+def loadinggames():
+    # with lock:
+        progress.reset(tasks["main"], start=False, visible=True,description= "[pink]pulling matchids",total=1)
+        progress.reset(tasks["salted"], start=False, visible=True,total=1,moreinfo = "")
+@on("loadinggamesdone")
+def loadinggames(queuesize,newtasks):
+    # with lock:
+        progress.start_task(tasks["main"])
+        progress.start_task(tasks["salted"])
+        progress.update(tasks["main"],total=queuesize,description = newtasks and "[green]new demos" or "[red]broken demos")
+        progress.update(tasks["salted"],total=queuesize)
+        tabledata["total"] = queuesize
+@on("gamerequested")
+def gamerequested(index, demourl):
+    # with lock:
+        progress.update(tasks["main"], completed=index + 1, )
+
+@on("salted")
+def salted(sucses):
+    with lock:
+        tabledata["democorrect"] += int(sucses is True)
+        tabledata["demoretry"] += int(sucses is None)
+        tabledata["demobad"] += int(sucses is False)
+        progress.update(tasks["salted"], advance=  1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]}" )
+@on("savedgame")
+def savedgame(match_id,timetosave,savequeue):
+    pass
+@on("heardfrom")
+def heardfrom(token):
+    with lock:
+        if token not in downloadertasks:
+            downloadertasks[token] = downloaderprogress.add_task(
+                f"[white]{token}", total=None, complete_style="cyan",lastseen=int(time.time())
+            )
+        downloaderprogress.update(downloadertasks[token],lastseen= int(time.time()))
+@on("submitdemo")
+def submitdemo(token,democount,savequeue):
+    with lock:
+        tabledata["completed"] += democount
+        if token not in downloadertasks:
+            downloadertasks[token] = downloaderprogress.add_task(
+                f"[white]{token}", total=None,lastseen=int(time.time()), complete_style="cyan"
+            )
+        downloaderprogress.update(
+            downloadertasks[token],  advance=democount,)
+
+@on("geturl")
+def geturl(token,count):
+    pass
 
 
 def generate_table() -> Table:
@@ -238,5 +332,8 @@ def generate_table() -> Table:
 
 # with Live(generate_table(), refresh_per_second=4) as live:
 #     for _ in range(40):
-#         time.sleep(0.4)
+#         time.sleep(0.04)
 #         live.update(generate_table())
+
+
+# docker compose up -d update && docker compose attach update; docker compose kill update

@@ -9,7 +9,7 @@ from psycopg2.extras import Json
 import itertools
 from initsql import *
 # print("meow")
-from richlexi import *
+from richlexi import callback
 # print("mew")
 from flask_cors import CORS
 from flask import Flask, jsonify, request, send_from_directory, send_file, Response
@@ -26,18 +26,22 @@ with open("tokens.txt","r") as f:
 
 
 def getnewgames():
+    cutoff = 10
+    print("here")
     while True:
         now = time.time()
+        callback("loadinggames")
         with querywrapper() as query:
-            query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 1000",(int(time.time())-3600*6,))
+            query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 10000",(int(time.time())-3600*6,))
             unfinisheddownloads = query.fetchall()
-            if len(unfinisheddownloads) < 10:
+            now2 = time.time()
+            if len(unfinisheddownloads) < cutoff:
                 query.execute("SELECT match_id FROM match ORDER BY match_id DESC LIMIT 1")
                 output = query.fetchone()
                 mostrecentmatchid = output and output[0] or 138067450 or 138067446
                 # print(output)
                 # print(mostrecentmatchid,"mostrecent")
-        if len(unfinisheddownloads) < 10:
+        if len(unfinisheddownloads) < cutoff:
             print("doing new matches")
             r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
             if "application/json" not in r.headers.get("Content-Type", ""):
@@ -53,17 +57,21 @@ def getnewgames():
         print("pulled matches")
 
         # yield list(map(lambda x: x["match_id"],r.json()))
-        print("got matches in",f"{time.time() - now:.3f}")
+        print("got matches in",f"{time.time() - now:.3f}",f"{time.time() - now2:.3f}")
+        callback("loadinggamesdone",len(response),len(unfinisheddownloads) < cutoff)
         with ThreadPoolExecutor(max_workers=20) as executor:
-            games = [executor.submit(makegamebetter, game) for game in response]
+            games = [executor.submit(makegamebetterwrapper, game) for game in response]
 
             for game in filter(lambda x: bool(x[1]),enumerate(map(lambda x: x.result() ,as_completed(games)))):
-                callback("gamerequested",*game,len(response))
+                callback("gamerequested",*game)
                 yield game[1]
             
 
         # yield from map(lambda x: functools.partial(makegamebetter,x),response)
-
+def makegamebetterwrapper(matchid):
+    output = makegamebetter(matchid)
+    callback("salted",output and True)
+    return output
 def makegamebetter(matchid):
     try:
         now = time.time()
@@ -92,7 +100,7 @@ def makegamebetter(matchid):
             with querywrapper() as query:
                 query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s) ON CONFLICT (match_id) DO UPDATE SET parsedcorrectly = %s",(matchid,True,int(time.time()),True))
                 query.commit()
-            return 
+            return False
         elif "demo_url" not in r.json():
             print("bad json for",matchid)
             return 
@@ -255,7 +263,7 @@ def parsegame(game,i=0):
             # print(f"commit {time.time()-now:.3f}")
             # now=time.time()
         print("saved game",game["match"]["match_id"],(int(time.time()-game["match"]["unix"])//3600),"h", int(((time.time()-game["match"]["unix"]) % 3600) // 60),"m", int((time.time()-game["match"]["unix"]) % 60),"s behind",f"Pending save tasks: {parser._work_queue.qsize()}")
-        callback("savedgame",game["match"]["match_id"],int(time.time()-game["match"]["unix"]))
+        callback("savedgame",game["match"]["match_id"],int(time.time()-game["match"]["unix"]),parser._work_queue.qsize())
     except:
         traceback.print_exc()
 
@@ -276,12 +284,12 @@ def before_request():
     if request.headers.get("token") not in tokens:
         print("invalid header",request.headers.get("token"))
         return {"error": "pants"}, 401
+    callback("heardfrom", request.headers["token"])
 
 @app.route("/submitdemo",methods=["POST"])
 def submitdemo():
     print("parsed",len(request.get_json()),"games with",request.headers["token"])
     # return {"pants":"what"}
-    callback("submitdemo", request.headers["token"],len(request.get_json()))
     if len(request.get_json()) > 100:
         return {"oh god pls no","pants"}
     for game in request.get_json():
@@ -294,7 +302,7 @@ def submitdemo():
 def geturls():
     payload = request.get_json()
     requested = payload["count"]
-    now = time.time()
+    # now = time.time()
     callback("geturl", request.headers["token"],requested)
     print("got a request for", requested, "demos from", request.headers["token"],
           "finished demos:", payload.get("finished_count", "unknown"))
@@ -303,7 +311,7 @@ def geturls():
         demos = list(itertools.islice(games,requested))
         
     # print(toparse)
-    print("sent",len(demos),"demos to",request.headers["token"],"in",f"{time.time()-now:.3f} seconds")
+    print("sent",len(demos),"demos to",request.headers["token"])#,"in",f"{time.time()-now:.3f} seconds")
     return demos
 
 

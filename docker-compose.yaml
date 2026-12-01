@@ -81,6 +81,7 @@ services:
       # - ./dump:/var/bvmountIonlyhavelike7terrabytesofstoragepleasebekindtomethankyouloveyou
     restart: unless-stopped
   update:
+    tty: true
     logging:
       driver: json-file
       options:
