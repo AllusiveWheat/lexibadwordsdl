@@ -33,7 +33,7 @@ def getnewgames():
         callback("loadinggames")
         with querywrapper() as query:
             query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 10000",(int(time.time())-3600*6,))
-            unfinisheddownloads = query.fetchall()
+            unfinisheddownloads = query.fetchall()  
             now2 = time.time()
             if len(unfinisheddownloads) < cutoff:
                 query.execute("SELECT match_id FROM match ORDER BY match_id DESC LIMIT 1")

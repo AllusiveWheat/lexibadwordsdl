@@ -205,6 +205,7 @@ from rich.table import Column, Table
 from rich.progress import Progress, MofNCompleteColumn, TextColumn ,BarColumn,TaskProgressColumn,ProgressColumn
 from rich.text import Text
 from copy import copy
+import itertools
 lock = threading.Lock()
 callbacks = {}
 def on(thing,sync="thread"):
@@ -222,7 +223,10 @@ def callback(name,*stuff,**morestuff):
 class LastSeenColumn(ProgressColumn):
     def render(self, task):
         seconds = max(0, int(time.time()) - task.fields["lastseen"])
-        return Text(f"seen {seconds}s ago")
+        now = time.time()
+        cutoff = min(60,task.fields["demos"] and now-task.fields["demos"][0] or 60)
+        # persecond = f"{len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["demos"])))/cutoff:.2f}"
+        return Text(f"seen {seconds:>3}s ago {len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["demos"])))/cutoff:.2f} demos/s")
 class TaskBarColumn(BarColumn):
     def render(self, task):
         bar = super().render(task)
@@ -294,21 +298,25 @@ def savedgame(match_id,timetosave,savequeue):
 @on("heardfrom")
 def heardfrom(token):
     with lock:
+        tabledata.setdefault(token,{"demos":[]})
         if token not in downloadertasks:
             downloadertasks[token] = downloaderprogress.add_task(
-                f"[white]{token}", total=None, complete_style="cyan",lastseen=int(time.time())
+                f"[white]{token}", total=None, complete_style="cyan",lastseen=int(time.time()),demos=[]
             )
         downloaderprogress.update(downloadertasks[token],lastseen= int(time.time()))
 @on("submitdemo")
 def submitdemo(token,democount,savequeue):
     with lock:
+        tabledata.setdefault(token,{"demos":[]})
+        now = int(time.time())
+        tabledata[token]["demos"] = list(itertools.dropwhile(lambda x: x < now - 120,[*tabledata[token]["demos"],*[now]*democount]))
         tabledata["completed"] += democount
         if token not in downloadertasks:
             downloadertasks[token] = downloaderprogress.add_task(
-                f"[white]{token}", total=None,lastseen=int(time.time()), complete_style="cyan"
+                f"[white]{token}", total=None,lastseen=int(time.time()), complete_style="cyan",demos=[]
             )
         downloaderprogress.update(
-            downloadertasks[token],  advance=democount,)
+            downloadertasks[token],  advance=democount,demos=tabledata[token]["demos"])
 
 @on("geturl")
 def geturl(token,count):

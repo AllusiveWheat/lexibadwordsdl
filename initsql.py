@@ -312,7 +312,9 @@ def init():
     c.execute("DROP INDEX IF EXISTS idx_items_match_id")
     # print("5")
     c.execute("CREATE INDEX IF NOT EXISTS idx_items_account_id ON items (account_id)")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_match_parsedcorrectly ON match (parsedcorrectly)")
+    # c.execute("CREATE INDEX IF NOT EXISTS idx_match_parsedcorrectly ON match (parsedcorrectly)")
+    c.execute("DROP INDEX IF EXISTS idx_match_parsedcorrectly")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_match_id ON match (match_id) INCLUDE (unix) WHERE parsedcorrectly = false;")
     # print("6")# c.execute( # barely used, as overshadowed by currentname
     #     """CREATE TABLE IF NOT EXISTS vanityurls (
     #         vanity TEXT PRIMARY KEY,

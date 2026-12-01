@@ -147,7 +147,7 @@ Configuration (environment variables):
 | `MAX_DOWNLOAD_BYTES` | `536870912` | Maximum downloaded size (512 MiB) |
 | `MAX_DOWNLOAD_SPEED` | `0` | Combined replay download rate in Mbps (`0` is unlimited) |
 | `MAX_DEMO_BYTES` | `2147483648` | Maximum decompressed size (2 GiB) |
-| `MAX_CONCURRENT_REQUESTS` | `1` | Downloads/parses allowed at once |
+| `MAX_CONCURRENT_REQUESTS` | `12` | Downloads/parses allowed at once |
 | `DOWNLOAD_READ_TIMEOUT_SECONDS` | `30` | Time allowed for replay response headers or between body reads |
 | `ALLOWED_REPLAY_HOSTS` | empty | Default: `replay<number>.valve.net`; override with exact comma-separated hostnames |
 | `MEMORY_LIMIT` | `4g` | Compose container memory limit |

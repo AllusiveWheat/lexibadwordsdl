@@ -12,7 +12,7 @@ services:
       MAX_DOWNLOAD_BYTES: "${MAX_DOWNLOAD_BYTES:-536870912}"
       MAX_DOWNLOAD_SPEED:  "${MAX_DOWNLOAD_SPEED:-0}"
       MAX_DEMO_BYTES: "${MAX_DEMO_BYTES:-2147483648}"
-      MAX_CONCURRENT_REQUESTS: "${MAX_CONCURRENT_REQUESTS:-1}"
+      MAX_CONCURRENT_REQUESTS: "${MAX_CONCURRENT_REQUESTS:-12}"
       DOWNLOAD_READ_TIMEOUT_SECONDS: "${DOWNLOAD_READ_TIMEOUT_SECONDS:-300}"
       # ALLOWED_REPLAY_HOSTS: "${ALLOWED_REPLAY_HOSTS:-}"
     mem_limit: "${MEMORY_LIMIT:-4g}"
@@ -76,6 +76,7 @@ services:
     volumes:
       # - /mnt/bigdrives/tflogs/db:/var/lib/postgresql/data
       -  /mnt/bigdrives/deadlockstuff/db:/var/lib/postgresql/data
+      -  /mnt/bigdrives/deadlockstuff/backups:/backups
       - ./pg-indexes:/pg-indexes
       # - /mnt/bigdrives/tflogs/logs.sql:/var/logs.sql
       # - ./dump:/var/bvmountIonlyhavelike7terrabytesofstoragepleasebekindtomethankyouloveyou
@@ -87,6 +88,7 @@ services:
       options:
         mode: "non-blocking"
         max-buffer-size: "4m"
+        max-size: "10m"
     build:
       context: ./
       dockerfile: ./dockerfile

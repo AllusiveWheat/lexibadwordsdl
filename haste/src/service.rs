@@ -34,7 +34,7 @@ impl Default for Config {
             max_download_bytes: 512 * 1024 * 1024,
             max_download_bytes_per_second: 0,
             max_demo_bytes: 2 * 1024 * 1024 * 1024,
-            max_concurrent_requests: 1,
+            max_concurrent_requests: 12,
             download_read_timeout_seconds: 30,
             allowed_replay_hosts: Vec::new(),
         }
