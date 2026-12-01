@@ -7,7 +7,7 @@ services:
     environment:
       COORDINATOR_ENDPOINT: "${COORDINATOR_ENDPOINT:-https://deadlock.lexi.tf:443/haste}"
       TOKEN: "${TOKEN:-unknown}"
-      MAX_FINISHED_DEMOS: "${MAX_FINISHED_DEMOS:-50}"
+      MAX_FINISHED_DEMOS: "${MAX_FINISHED_DEMOS:-500}"
       DEMO_SURPLUS: "${DEMO_SURPLUS:-20}"
       MAX_DOWNLOAD_BYTES: "${MAX_DOWNLOAD_BYTES:-536870912}"
       MAX_DOWNLOAD_SPEED:  "${MAX_DOWNLOAD_SPEED:-0}"
@@ -99,6 +99,9 @@ services:
       - ./flippedcoord.py:/app/test_api.py:ro
       - ./initsql.py:/app/initsql.py:ro
       - ./tokens.txt:/app/tokens.txt:ro   
+      - ./duckdbtest.py:/app/duckdbtest.py:ro
+      - ./.env:/app/.env
+      - ./richlexi.py:/app/richlexi.py:ro
       # - ./statscache.json:/app/statscache.json:rw
       # - ./slurcloud.py:/app/slurcloud.py:ro
       # - ./chatfilters:/app/chatfilters:ro
@@ -154,3 +157,53 @@ services:
     ports:
       - "4818:4818"
     restart: unless-stopped
+  # duckdb:
+  #   image: docker.io/duckdb/duckdb:latest
+  #   # Open the persistent database and start the Quack server, then keep the
+  #   # CLI alive by leaving stdin open (stdin_open below).
+  #   command: ["/duckdb", "/data/underpants.duckdb","-ui", "-cmd" ,"INSTALL quack; LOAD quack; CALL quack_serve('quack:0.0.0.0:9494', allow_other_hostname => true, disable_ssl => true, token => '${DUCKDB_AUTH_TOKEN}'); "]
+  #   restart: unless-stopped
+  #   stdin_open: true
+  #   expose:
+  #     - "9494"
+  #   # Uncomment to publish the Quack endpoint directly on the host instead of
+  #   # only exposing it to the Compose network. Quack speaks plain HTTP; for
+  #   # anything beyond a trusted LAN, front it with a TLS-terminating reverse
+  #   # proxy (see setup.md).
+  #   ports:
+  #     - 9494:9494
+  #     # - 4213:4213
+  #   environment:
+  #     # Keep the home directory on the data volume so the installed `quack`
+  #     # extension survives restarts.
+  #     HOME: /data
+  #   volumes:
+  #     - ./duckdb_data:/data
+  #   healthcheck:
+  #     test: ["CMD", "/duckdb", ":memory:", "-c", "INSTALL quack; LOAD quack; FROM quack_query('quack:127.0.0.1:9494', 'SELECT 1', token => '${DUCKDB_AUTH_TOKEN}');"]
+  #     interval: "5s"
+  #     timeout: "2s"
+  #     retries: 2
+  #     start_period: "10s"
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DATABASE:-realdb}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-pguserm}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-hiddenpassword}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 0
+      TZ: UTC
+    ports:
+      # HTTP interface, only reachable from this machine (queries, integration tests)
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - ./clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

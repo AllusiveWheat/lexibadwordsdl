@@ -8,6 +8,9 @@ import functools
 from psycopg2.extras import Json
 import itertools
 from initsql import *
+# print("meow")
+from richlexi import *
+# print("mew")
 from flask_cors import CORS
 from flask import Flask, jsonify, request, send_from_directory, send_file, Response
 from waitress import serve
@@ -36,7 +39,7 @@ def getnewgames():
                 # print(mostrecentmatchid,"mostrecent")
         if len(unfinisheddownloads) < 10:
             print("doing new matches")
-            r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":1000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
+            r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
             if "application/json" not in r.headers.get("Content-Type", ""):
                 print(r.text)
                 print("failed to parse match metadata")
@@ -52,49 +55,67 @@ def getnewgames():
         # yield list(map(lambda x: x["match_id"],r.json()))
         print("got matches in",f"{time.time() - now:.3f}")
         with ThreadPoolExecutor(max_workers=20) as executor:
-            games = [
-                executor.submit(makegamebetter, game) for game in response
-            ]
+            games = [executor.submit(makegamebetter, game) for game in response]
 
-            for game in filter(bool,map(lambda x: x.result() ,as_completed(games))):
-                yield game
+            for game in filter(lambda x: bool(x[1]),enumerate(map(lambda x: x.result() ,as_completed(games)))):
+                callback("gamerequested",*game,len(response))
+                yield game[1]
             
 
         # yield from map(lambda x: functools.partial(makegamebetter,x),response)
 
 def makegamebetter(matchid):
-    now = time.time()
-    with querywrapper() as query:
-        query.execute("SELECT parsedcorrectly FROM match WHERE match_id = %s LIMIT 1",(matchid,))
-        output = query.fetchone()
-        if not output or not output[0]:
-            query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
-            query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s)",(matchid,False,int(time.time())))
-            query.commit()
-    if output and output[0]: 
-        return
-    r = requests.get(f"https://api.deadlock-api.com/v1/matches/{matchid}/salts",params={"disable_steam":"true"})
-    if r.status_code == 429 or r.status_code == 500 or r.status_code == 404 or not r.ok:
-        print("429 or 500 status code for",matchid)
-        return
-    if "application/json" not in r.headers.get("Content-Type", ""):
-        print(r.text)
-        print("salt failed for",matchid)
-        return 
-    # print("got salt",matchid)
-
-    if "demo_url" in r.json() and not r.json()["demo_url"]:
-        # print("failed here2",r.text)
+    try:
+        now = time.time()
         with querywrapper() as query:
-            query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s) ON CONFLICT (match_id) DO UPDATE SET parsedcorrectly = %s",(matchid,True,int(time.time()),True))
-            query.commit()
-        return 
-    elif "demo_url" not in r.json():
-        print("bad json for",matchid)
-        return 
-    if (time.time() - now > 5):
-        print("took a realy long time doing matchid",matchid)
-    return r.json()["demo_url"]
+            query.execute("SELECT parsedcorrectly FROM match WHERE match_id = %s LIMIT 1",(matchid,))
+            output = query.fetchone()
+            if not output or not output[0]:
+                query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
+                query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s)",(matchid,False,int(time.time())))
+                query.commit()
+        if output and output[0]: 
+            # already parsed
+            return
+        r = requests.get(f"https://api.deadlock-api.com/v1/matches/{matchid}/salts",params={"disable_steam":"true"})
+        if r.status_code == 429 or r.status_code == 500 or r.status_code == 404 or not r.ok:
+            print("429 or 500 status code for",matchid)
+            return
+        if "application/json" not in r.headers.get("Content-Type", ""):
+            print(r.text)
+            print("salt failed for",matchid)
+            return 
+        # print("got salt",matchid)
+
+        if "demo_url" in r.json() and not r.json()["demo_url"]:
+            # print("failed here2",r.text)
+            with querywrapper() as query:
+                query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s) ON CONFLICT (match_id) DO UPDATE SET parsedcorrectly = %s",(matchid,True,int(time.time()),True))
+                query.commit()
+            return 
+        elif "demo_url" not in r.json():
+            print("bad json for",matchid)
+            return 
+        if (time.time() - now > 5):
+            print("took a realy long time doing matchid",matchid)
+        return r.json()["demo_url"]
+    except Exception as e:
+        traceback.print_exc()
+
+
+# def matchrepairer():
+#     print("fixing matches")
+#     with querywrapper() as query:
+#         query.execute("""
+#             INSERT INTO playermatches (account_id, match_id)
+#             SELECT players.account_id, matches.match_id
+#             FROM players
+#             CROSS JOIN LATERAL unnest(players.match_ids) AS matches(match_id)
+#             WHERE matches.match_id IS NOT NULL
+#             ON CONFLICT (account_id, match_id) DO NOTHING
+#         """)
+#         query.commit()
+#     print("done")
 
 
 def parseplayers():
@@ -216,7 +237,7 @@ def parsegame(game,i=0):
                 # print(list(map(lambda x: x[1],filter(lambda x: x[0] in rows["events"],data.items()))))
                 # columns = list(filter(lambda x: x in rows["events"],data[0]))
                 # query.execute_values(f"INSERT INTO {"events"} ({",".join(columns)}) VALUES %s ON CONFLICT DO NOTHING", [[x[column] for column in columns] for x in data])
-                query.execute(f"INSERT INTO {"events"} ({",".join(list(filter(lambda x: x in rows["events"],data)))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["events"],data))))})",list(map(lambda x: x[1],filter(lambda x: x[0] in rows["events"],data.items()))))
+                query.execute(f"INSERT INTO {"events"} ({",".join(list(filter(lambda x: x in rows["events"],data)))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["events"],data))))}) ON CONFLICT DO NOTHING",list(map(lambda x: x[1],filter(lambda x: x[0] in rows["events"],data.items()))))
             # print(f"events {time.time()-now:.3f}")
             # now=time.time()
             for data in game["match"]["players"]:
@@ -234,13 +255,14 @@ def parsegame(game,i=0):
             # print(f"commit {time.time()-now:.3f}")
             # now=time.time()
         print("saved game",game["match"]["match_id"],(int(time.time()-game["match"]["unix"])//3600),"h", int(((time.time()-game["match"]["unix"]) % 3600) // 60),"m", int((time.time()-game["match"]["unix"]) % 60),"s behind",f"Pending save tasks: {parser._work_queue.qsize()}")
-            
+        callback("savedgame",game["match"]["match_id"],int(time.time()-game["match"]["unix"]))
     except:
         traceback.print_exc()
 
     
 def main():
     threading.Thread(target=parseplayers,daemon=True).start()
+    # threading.Thread(target=matchrepairer,daemon=True).start()
     CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf"] or "*"}})
     serve(app, host="0.0.0.0", port=3441, threads=20, connection_limit=200) 
 lock = threading.Lock()
@@ -259,11 +281,13 @@ def before_request():
 def submitdemo():
     print("parsed",len(request.get_json()),"games with",request.headers["token"])
     # return {"pants":"what"}
+    callback("submitdemo", request.headers["token"],len(request.get_json()))
     if len(request.get_json()) > 100:
         return {"oh god pls no","pants"}
     for game in request.get_json():
         # print("parsed game",game["results"]["deadlock-chat-messages"]["match"]["match_id"],"with",request.headers["token"])
         parser.submit(parsegame, game)
+    callback("submitdemo", request.headers["token"],len(request.get_json()),parser._work_queue.qsize())
     return {"great":"good"}
 
 @app.route("/geturls",methods=["POST"])
@@ -271,6 +295,7 @@ def geturls():
     payload = request.get_json()
     requested = payload["count"]
     now = time.time()
+    callback("geturl", request.headers["token"],requested)
     print("got a request for", requested, "demos from", request.headers["token"],
           "finished demos:", payload.get("finished_count", "unknown"))
 

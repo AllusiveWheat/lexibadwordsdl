@@ -174,3 +174,4 @@ dump
 *.zst
 *.zip
 *.txt
+*.db

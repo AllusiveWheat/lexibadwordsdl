@@ -27,8 +27,10 @@ idna==3.11
 itsdangerous==2.2.0
 Jinja2==3.1.6
 kiwisolver==1.5.0
+markdown-it-py==4.3.0
 MarkupSafe==3.0.3
 matplotlib==3.11.0
+mdurl==0.1.2
 multidict==6.7.1
 numpy==2.5.0
 packaging==26.2
@@ -37,6 +39,7 @@ propcache==0.4.1
 psycogreen==1.0.2
 psycopg2-binary==2.9.11
 py-cord==2.7.1
+Pygments==2.21.0
 pyparsing==3.3.2
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
@@ -45,6 +48,7 @@ python-socketio==5.16.3
 pytz==2026.2
 rcon==2.4.9
 requests==2.33.0
+rich==15.0.0
 schedule==1.2.2
 simple-websocket==1.1.0
 six==1.17.0

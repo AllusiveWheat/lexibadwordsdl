@@ -311,6 +311,7 @@ def init():
     c.execute("CREATE INDEX IF NOT EXISTS idx_items_match_id ON items (match_id)")
     # print("5")
     c.execute("CREATE INDEX IF NOT EXISTS idx_items_account_id ON items (account_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_match_parsedcorrectly ON match (parsedcorrectly)")
     # print("6")# c.execute( # barely used, as overshadowed by currentname
     #     """CREATE TABLE IF NOT EXISTS vanityurls (
     #         vanity TEXT PRIMARY KEY,
@@ -450,6 +451,6 @@ def init():
     # c.execute("CREATE INDEX IF NOT EXISTS idx_usernames_steamid ON usernames (steamid)")
     conn.commit()
     pgpool.putconn(conn)
-if "chat" not in tables:
-    init()
-init()
+# if "chat" not in tables:
+#     init()
+# init()
