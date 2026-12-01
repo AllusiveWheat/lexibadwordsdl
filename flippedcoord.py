@@ -351,3 +351,4 @@ if __name__ == "__main__":
 #         item_rows,
 #         page_size=500,
 #     )
+# cargo build --locked --release --bin haste-client

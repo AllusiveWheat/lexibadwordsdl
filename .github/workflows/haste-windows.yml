@@ -1,0 +1,28 @@
+name: Build Haste for Windows
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install the Protobuf compiler
+        run: choco install protoc --yes --no-progress
+
+      - name: Build haste-client.exe
+        working-directory: haste
+        env:
+          AWS_LC_SYS_PREBUILT_NASM: "1"
+        run: cargo build --locked --release --bin haste-client
+
+      - name: Upload haste-client.exe
+        uses: actions/upload-artifact@v7
+        with:
+          path: haste/target/release/haste-client.exe
+          archive: false
+          if-no-files-found: error
