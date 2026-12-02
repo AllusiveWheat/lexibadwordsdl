@@ -32,38 +32,46 @@ def getnewgames():
         now = time.time()
         callback("loadinggames")
         with querywrapper() as query:
-            query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 10000",(int(time.time())-3600*6,))
-            unfinisheddownloads = query.fetchall()  
-            now2 = time.time()
-            if len(unfinisheddownloads) < cutoff:
+            query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 1",(int(time.time())-3600*6,))
+            mostrecentmatchid = query.fetchone() #assume broken matchids are rouuughly next to teach other
+            mostrecentmatchid = mostrecentmatchid and mostrecentmatchid[0]
+            if not mostrecentmatchid:
+            
                 query.execute("SELECT match_id FROM match ORDER BY match_id DESC LIMIT 1")
                 output = query.fetchone()
                 mostrecentmatchid = output and output[0] or 138067450 or 138067446
                 # print(output)
                 # print(mostrecentmatchid,"mostrecent")
-        if len(unfinisheddownloads) < cutoff:
-            print("doing new matches")
-            r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
-            if "application/json" not in r.headers.get("Content-Type", ""):
-                print(r.text)
-                print("failed to parse match metadata")
-                time.sleep(60)
-                continue
-            response = list(map(lambda x: x["match_id"],r.json()))
-        else:
-            print("redoing broken matches")
-            # r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":1000,"format":"json","order_direction":"asc","match_ids":",".join(list(map(lambda x: (x[0]),unfinisheddownloads)))})
-            response =list(map(lambda x: x[0],unfinisheddownloads))
-        print("pulled matches")
+    
+        print("doing new matches")
+        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
+        if "application/json" not in r.headers.get("Content-Type", ""):
+            print(r.text)
+            print("failed to parse match metadata")
+            time.sleep(60)
+            continue
+        response = list(map(lambda x: x["match_id"],r.json()))
+        # print("meow")
+        with querywrapper() as query:
+            query.execute("SELECT match_id FROM match WHERE parsedcorrectly = true AND match_id = ANY(%s)",(list(response),))
+            dontneedtoretry = list(map(lambda x: x[0],query.fetchall()))
+        print("getting rid of",len(dontneedtoretry),"duped matches")
+        response = list(filter(lambda x: x not in dontneedtoretry, response))
+        # else:
+        #     print("redoing broken matches")
+        #     # r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":1000,"format":"json","order_direction":"asc","match_ids":",".join(list(map(lambda x: (x[0]),unfinisheddownloads)))})
+        #     response =list(map(lambda x: x[0],unfinisheddownloads))
+        # print("pulled matches")
 
         # yield list(map(lambda x: x["match_id"],r.json()))
-        print("got matches in",f"{time.time() - now:.3f}",f"{time.time() - now2:.3f}")
-        callback("loadinggamesdone",len(response),len(unfinisheddownloads) < cutoff)
+        print("got matches in",f"{time.time() - now:.3f}")
+        callback("loadinggamesdone",len(response),True)
         with ThreadPoolExecutor(max_workers=20) as executor:
             games = [executor.submit(makegamebetterwrapper, game) for game in response]
 
             for game in filter(lambda x: bool(x[1]),enumerate(map(lambda x: x.result() ,as_completed(games)))):
                 callback("gamerequested",*game)
+                
                 yield game[1]
             
 
@@ -288,7 +296,7 @@ def before_request():
 
 @app.route("/submitdemo",methods=["POST"])
 def submitdemo():
-    print("parsed",len(request.get_json()),"games with",request.headers["token"])
+    # print("parsed",len(request.get_json()),"games with",request.headers["token"])
     # return {"pants":"what"}
     if len(request.get_json()) > 100:
         return {"oh god pls no","pants"}
@@ -304,14 +312,15 @@ def geturls():
     requested = payload["count"]
     # now = time.time()
     callback("geturl", request.headers["token"],requested)
-    print("got a request for", requested, "demos from", request.headers["token"],
-          "finished demos:", payload.get("finished_count", "unknown"))
+    if requested > 2:
+        print("got a request for", requested, "demos from", request.headers["token"],
+            "finished demos:", payload.get("finished_count", "unknown"))
 
     with lock:
         demos = list(itertools.islice(games,requested))
         
     # print(toparse)
-    print("sent",len(demos),"demos to",request.headers["token"])#,"in",f"{time.time()-now:.3f} seconds")
+    # print("sent",len(demos),"demos to",request.headers["token"])#,"in",f"{time.time()-now:.3f} seconds")
     return demos
 
 
