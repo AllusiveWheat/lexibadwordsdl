@@ -1019,14 +1019,14 @@ async fn coordinator_shares_queued_urls_and_submits_the_parse_response() {
     let _client = ClientProcess(
         Command::new(env!("CARGO_BIN_EXE_haste-client"))
             .env("TOKEN", "env-token")
-            .args(["-token", "test-token"])
+            .args(["-token", "test-token", "-threads", "2"])
             .env(
                 "COORDINATOR_ENDPOINT",
                 coordinator.url.replace("/demo.dem.bz2", "/abc"),
             )
             .env("DEMO_SURPLUS", "52")
             .env("MAX_FINISHED_DEMOS", "52")
-            .env("MAX_CONCURRENT_REQUESTS", "2")
+            .env("MAX_CONCURRENT_REQUESTS", "1")
             .env("ALLOWED_REPLAY_HOSTS", "127.0.0.1")
             .spawn()
             .unwrap(),

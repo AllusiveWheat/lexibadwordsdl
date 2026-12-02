@@ -43,6 +43,12 @@ impl Default for Config {
 
 impl Config {
     pub fn from_env() -> Result<Self, io::Error> {
+        Self::from_env_with_concurrency(None)
+    }
+
+    pub fn from_env_with_concurrency(
+        concurrency: Option<std::num::NonZeroUsize>,
+    ) -> Result<Self, io::Error> {
         fn positive(name: &str, default: usize) -> Result<usize, io::Error> {
             match std::env::var(name) {
                 Ok(value) => value
@@ -55,6 +61,16 @@ impl Config {
             }
         }
         let defaults = Self::default();
+        let max_concurrent_requests = match concurrency {
+            Some(limit) => limit.get(),
+            None => positive("MAX_CONCURRENT_REQUESTS", defaults.max_concurrent_requests)?,
+        };
+        if max_concurrent_requests > Semaphore::MAX_PERMITS {
+            return Err(io::Error::other(format!(
+                "concurrency limit exceeds the maximum of {}",
+                Semaphore::MAX_PERMITS
+            )));
+        }
         let max_download_bytes_per_second = match std::env::var("MAX_DOWNLOAD_SPEED") {
             Ok(value) if !value.is_empty() => value
                 .parse::<f64>()
@@ -69,10 +85,7 @@ impl Config {
             max_download_bytes: positive("MAX_DOWNLOAD_BYTES", defaults.max_download_bytes)?,
             max_download_bytes_per_second,
             max_demo_bytes: positive("MAX_DEMO_BYTES", defaults.max_demo_bytes)?,
-            max_concurrent_requests: positive(
-                "MAX_CONCURRENT_REQUESTS",
-                defaults.max_concurrent_requests,
-            )?,
+            max_concurrent_requests,
             download_read_timeout_seconds: positive(
                 "DOWNLOAD_READ_TIMEOUT_SECONDS",
                 defaults.download_read_timeout_seconds as usize,

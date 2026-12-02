@@ -1,20 +1,32 @@
 use haste::service::{Config, coordinator};
 use std::io::{self, IsTerminal};
+use std::num::NonZeroUsize;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let mut args = std::env::args_os().skip(1);
-    let token = if args.any(|arg| arg == "-token") {
-        let value = args.next().ok_or("-token requires a value")?;
-        Some(
-            value
-                .into_string()
-                .map_err(|_| "-token must be valid UTF-8")?,
-        )
-    } else {
-        None
-    };
-    coordinator::run_with_token(Config::from_env()?, token, shutdown()).await
+    let mut token = None;
+    let mut threads = None;
+    while let Some(arg) = args.next() {
+        if arg == "-token" {
+            let value = args.next().ok_or("-token requires a value")?;
+            token = Some(
+                value
+                    .into_string()
+                    .map_err(|_| "-token must be valid UTF-8")?,
+            );
+        } else if arg == "-threads" {
+            let value = args.next().ok_or("-threads requires a positive integer")?;
+            threads = Some(
+                value
+                    .to_str()
+                    .and_then(|s| s.parse::<NonZeroUsize>().ok())
+                    .ok_or("-threads requires a positive integer")?,
+            );
+        }
+    }
+    let config = Config::from_env_with_concurrency(threads)?;
+    coordinator::run_with_token(config, token, shutdown()).await
 }
 
 async fn shutdown() {
