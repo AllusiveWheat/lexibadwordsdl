@@ -295,8 +295,14 @@ def init():
     personaname TEXT,
     PRIMARY KEY (account_id,personaname)
     )""")
+    c.execute("""CREATE TABLE IF NOT EXISTS whoparsed (
+    parser TEXT,
+    match_id INTEGER,
+    PRIMARY KEY (match_id)
+    )""")
     c.execute("ALTER TABLE chat ADD COLUMN IF NOT EXISTS tick INTEGER")
     c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")
+    c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS parser TEXT")
     # print("making indexes")
     c.execute("CREATE INDEX IF NOT EXISTS idx_events_killer_account_id ON events (killer_account_id)")
     # print("1")

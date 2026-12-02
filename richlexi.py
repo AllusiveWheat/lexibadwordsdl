@@ -1,205 +1,11 @@
-# """Same as the table_movie.py but uses Live to update"""
-# EEEEEEEEEEE
-# import time
-# from contextlib import contextmanager
-
-# from rich import box
-# from rich.align import Align
-# from rich.console import Console
-# from rich.live import Live
-# from rich.table import Table
-# from rich.text import Text
-
-# TABLE_DATA = [
-#     [
-#         "May 25, 1977",
-#         "Star Wars Ep. [b]IV[/]: [i]A New Hope",
-#         "$11,000,000",
-#         "$1,554,475",
-#         "$775,398,007",
-#     ],
-#     [
-#         "May 21, 1980",
-#         "Star Wars Ep. [b]V[/]: [i]The Empire Strikes Back",
-#         "$23,000,000",
-#         "$4,910,483",
-#         "$547,969,004",
-#     ],
-#     [
-#         "May 25, 1983",
-#         "Star Wars Ep. [b]VI[/b]: [i]Return of the Jedi",
-#         "$32,500,000",
-#         "$23,019,618",
-#         "$475,106,177",
-#     ],
-#     [
-#         "May 19, 1999",
-#         "Star Wars Ep. [b]I[/b]: [i]The phantom Menace",
-#         "$115,000,000",
-#         "$64,810,870",
-#         "$1,027,044,677",
-#     ],
-#     [
-#         "May 16, 2002",
-#         "Star Wars Ep. [b]II[/b]: [i]Attack of the Clones",
-#         "$115,000,000",
-#         "$80,027,814",
-#         "$656,695,615",
-#     ],
-#     [
-#         "May 19, 2005",
-#         "Star Wars Ep. [b]III[/b]: [i]Revenge of the Sith",
-#         "$115,500,000",
-#         "$380,270,577",
-#         "$848,998,877",
-#     ],
-# ]
-
-# console = Console()
-
-# BEAT_TIME = 0.004
-
-
-# @contextmanager
-# def beat(length: int = 1) -> None:
-#     yield
-#     time.sleep(length * BEAT_TIME)
-
-
-# table = Table(show_footer=False)
-# table_centered = Align.center(table)
-# console.clear()
-
-# with Live(table_centered, console=console, screen=False, refresh_per_second=20):
-#     with beat(10) as f:
-#         table.add_column(f"{f} Release Date", no_wrap=True)
-#     with beat(10):
-#         table.add_column("Title", Text.from_markup("[b]Total", justify="right"))
-
-#     with beat(10):
-#         table.add_column("Budget", "[u]$412,000,000", no_wrap=True)
-
-#     with beat(10):
-#         table.add_column("Opening Weekend", "[u]$577,703,455", no_wrap=True)
-
-#     with beat(10):
-#         table.add_column("Box Office", "[u]$4,331,212,357", no_wrap=True)
-
-#     with beat(10):
-#         table.title = "Star Wars Box Office"
-
-#     with beat(10):
-#         table.title = (
-#             "[not italic]:popcorn:[/] Star Wars Box Office [not italic]:popcorn:[/]"
-#         )
-
-#     with beat(10):
-#         table.caption = "Made with Rich"
-
-#     with beat(10):
-#         table.caption = "Made with [b]Rich[/b]"
-
-#     with beat(10):
-#         table.caption = "Made with [b magenta not dim]Rich[/]"
-
-#     for row in TABLE_DATA:
-#         with beat(10):
-#             table.add_row(*row)
-
-#     with beat(10):
-#         table.show_footer = True
-
-#     table_width = console.measure(table).maximum
-
-#     with beat(10):
-#         table.columns[2].justify = "right"
-
-#     with beat(10):
-#         table.columns[3].justify = "right"
-
-#     with beat(10):
-#         table.columns[4].justify = "right"
-
-#     with beat(10):
-#         table.columns[2].header_style = "bold red"
-
-#     with beat(10):
-#         table.columns[3].header_style = "bold green"
-
-#     with beat(10):
-#         table.columns[4].header_style = "bold blue"
-
-#     with beat(10):
-#         table.columns[2].style = "red"
-
-#     with beat(10):
-#         table.columns[3].style = "green"
-
-#     with beat(10):
-#         table.columns[4].style = "blue"
-
-#     with beat(10):
-#         table.columns[0].style = "cyan"
-#         table.columns[0].header_style = "bold cyan"
-
-#     with beat(10):
-#         table.columns[1].style = "magenta"
-#         table.columns[1].header_style = "bold magenta"
-
-#     with beat(10):
-#         table.columns[2].footer_style = "bright_red"
-
-#     with beat(10):
-#         table.columns[3].footer_style = "bright_green"
-
-#     with beat(10):
-#         table.columns[4].footer_style = "bright_blue"
-
-#     with beat(10):
-#         table.row_styles = ["none", "dim"]
-
-#     with beat(10):
-#         table.border_style = "bright_yellow"
-
-#     for box_style in [
-#         box.SQUARE,
-#         box.MINIMAL,
-#         box.SIMPLE,
-#         box.SIMPLE_HEAD,
-#     ]:
-#         with beat(10):
-#             table.box = box_style
-#     print("edge here")
-#     with beat(10):
-#         table.pad_edge = False
-#     print("woag")
-#     original_width = console.measure(table).maximum
-
-#     for width in range(original_width, console.width, 2):
-#         with beat(1):
-#             table.width = width
-
-#     for width in range(console.width, original_width, -2):
-#         with beat(1):
-#             table.width = width
-
-#     for width in range(original_width, 90, -2):
-#         with beat(1):
-#             table.width = width
-
-#     for width in range(90, original_width + 1, 2):
-#         with beat(1):
-#             table.width = width
-
-#     with beat(2):
-#         table.width = None
-#     print(table.rows[0])
-#     print(list(table.columns[0].cells))
-#     table.columns[0].cells[0] = "Pants"
-
 import random
 import time
 import threading
+from io import StringIO
+from os import getenv
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from rich.console import Console, Group
 from rich.live import Live
 from rich.table import Column, Table
 from rich.progress import Progress, MofNCompleteColumn, TextColumn ,BarColumn,TaskProgressColumn,ProgressColumn
@@ -256,15 +62,51 @@ class Statsstuff(ProgressColumn):
 )
 class OrderedProgress(Progress):
     def get_renderables(self):
+        yield self.ranked_table()
+
+    def ranked_table(self, *, public=False):
         rows = [copy(task) for task in self.tasks]
         total = sum(row.completed for row in rows)
 
         for row in rows:
             row.total = total
-            # row.complete_style=(random.randint(1,200))
+            if public:
+                row.description = f"[white]Worker {row.id + 1}"
 
         rows.sort(key=lambda row: row.completed, reverse=True)
-        yield self.make_tasks_table(rows)
+        return self.make_tasks_table(rows)
+
+
+def write_status_svg(path: Path):
+    """Atomically replace the public snapshot with the current progress tables."""
+    console = Console(file=StringIO(), record=True, width=max(100, progress.console.width))
+    with lock:
+        workers = downloaderprogress.ranked_table(public=True)
+    console.print(Group(progress, workers, savestats))
+    svg = console.export_svg(title="Demo updater")
+    with TemporaryDirectory(dir=path.parent) as directory:
+        temporary = Path(directory) / "status.svg"
+        temporary.write_text(svg, encoding="utf-8")
+        temporary.replace(path)
+
+
+class StatusDisplay(Live):
+    def __init__(self, *, every_n_frames: int, path: str | Path = "status.svg"):
+        if type(every_n_frames) is not int or every_n_frames < 1:
+            raise ValueError("every_n_frames must be a positive integer")
+        super().__init__(Group(progress, downloaderprogress, savestats), refresh_per_second=10)
+        self.every_n_frames = every_n_frames
+        self.path = Path(path)
+        self.frame = 0
+
+    def refresh(self):
+        super().refresh()
+        self.frame += 1
+        if self.frame % self.every_n_frames == 0:
+            try:
+                write_status_svg(self.path)
+            except OSError as error:
+                self.console.log(f"Could not write status SVG: {error}", markup=False)
 
 tabledata = {"completed": 0, "democorrect": 0, "demoretry": 0, "demobad": 0}
 progress = Progress(
@@ -275,7 +117,6 @@ progress = Progress(
     TextColumn("{task.fields[moreinfo]}"),
 )
 savestats = Progress(    TextColumn("[progress.description]{task.description}"),Statsstuff())
-progress.start()
 tasks = {}
 downloadertasks = {}
 tasks["main"] = progress.add_task(
@@ -286,9 +127,9 @@ downloaderprogress = OrderedProgress(    TextColumn("[progress.description]{task
     TaskBarColumn(pulse_style="yellow", complete_style="cyan", finished_style="green"),
     MofNCompleteColumn("/", table_column=Column(justify="right")),
     TaskProgressColumn(justify="right"), LastSeenColumn())
-downloaderprogress.start()
 statsbar = savestats.add_task("[pink]stats",savedata = {})
-savestats.start()
+status_display = StatusDisplay(every_n_frames=20, path=getenv("STATUS_SVG_PATH", "status.svg"))
+status_display.start(refresh=True)
 @on("loadinggames")
 def loadinggames():
     # with lock:
@@ -305,7 +146,7 @@ def loadinggames(queuesize,newtasks):
 @on("gamerequested")
 def gamerequested(index, demourl):
     # with lock:
-        progress.update(tasks["main"], completed=index + 1, )
+        progress.update(tasks["main"], completed=index, )
 
 @on("salted")
 def salted(sucses):
@@ -315,7 +156,7 @@ def salted(sucses):
         tabledata["demobad"] += int(sucses is False)
         progress.update(tasks["salted"], advance=  1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]}" )
 @on("savedgame")
-def savedgame(match_id,timetosave,savequeue):
+def savedgame(match_id,timetosave,savequeue,whoparsed):
     tabledata.setdefault("savestatus",{"demos":[]})
     now = int(time.time())
     tabledata["savestatus"]["demos"] = list(itertools.dropwhile(lambda x: x < now - 120,[*tabledata["savestatus"]["demos"],now]))

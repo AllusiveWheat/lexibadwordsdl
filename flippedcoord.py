@@ -9,7 +9,7 @@ from psycopg2.extras import Json
 import itertools
 from initsql import *
 # print("meow")
-from richlexi import callback
+from richlexi import callback, on
 # print("mew")
 from flask_cors import CORS
 from flask import Flask, jsonify, request, send_from_directory, send_file, Response
@@ -23,19 +23,27 @@ with open("tokens.txt","r") as f:
 
 
 
-
+        
+def getbrokengames():
+    with querywrapper() as query:
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) LIMIT 10000",(int(time.time())-3600*1,))
+        return list(map(lambda x: x[0],query.fetchall()))
 
 def getnewgames():
-    cutoff = 10
     print("here")
+    brokengetter = ThreadPoolExecutor(max_workers=1)
+    future = brokengetter.submit(getbrokengames)
+    
     while True:
+        # if nothing finished in brokengetter, do nothing
+        # elsewise, get the returnvalue, and submit another getbrokengames()
         now = time.time()
         callback("loadinggames")
         with querywrapper() as query:
-            query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 1",(int(time.time())-3600*6,))
-            mostrecentmatchid = query.fetchone() #assume broken matchids are rouuughly next to teach other
-            mostrecentmatchid = mostrecentmatchid and mostrecentmatchid[0]
-            if not mostrecentmatchid:
+            # query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 1",(int(time.time())-3600*6,))
+            # mostrecentmatchid = query.fetchone() #assume broken matchids are rouuughly next to teach other
+            # mostrecentmatchid = mostrecentmatchid and mostrecentmatchid[0]
+            if True or not mostrecentmatchid:
             
                 query.execute("SELECT match_id FROM match ORDER BY match_id DESC LIMIT 1")
                 output = query.fetchone()
@@ -52,11 +60,11 @@ def getnewgames():
             continue
         response = list(map(lambda x: x["match_id"],r.json()))
         # print("meow")
-        with querywrapper() as query:
-            query.execute("SELECT match_id FROM match WHERE parsedcorrectly = true AND match_id = ANY(%s)",(list(response),))
-            dontneedtoretry = list(map(lambda x: x[0],query.fetchall()))
-        print("getting rid of",len(dontneedtoretry),"duped matches")
-        response = list(filter(lambda x: x not in dontneedtoretry, response))
+        # with querywrapper() as query:
+        #     query.execute("SELECT match_id FROM match WHERE parsedcorrectly = true AND match_id = ANY(%s)",(list(response),))
+        #     dontneedtoretry = list(map(lambda x: x[0],query.fetchall()))
+        # print("getting rid of",len(dontneedtoretry),"duped matches",dontneedtoretry[:10])
+        # response = list(filter(lambda x: x not in dontneedtoretry, response))
         # else:
         #     print("redoing broken matches")
         #     # r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":1000,"format":"json","order_direction":"asc","match_ids":",".join(list(map(lambda x: (x[0]),unfinisheddownloads)))})
@@ -64,15 +72,27 @@ def getnewgames():
         # print("pulled matches")
 
         # yield list(map(lambda x: x["match_id"],r.json()))
+        if future.done():
+            broken = future.result()
+            print("adding",len(broken),"games")
+            response.extend(broken)
+            future = brokengetter.submit(getbrokengames)
         print("got matches in",f"{time.time() - now:.3f}")
         callback("loadinggamesdone",len(response),True)
         with ThreadPoolExecutor(max_workers=20) as executor:
-            games = [executor.submit(makegamebetterwrapper, game) for game in response]
-
-            for game in filter(lambda x: bool(x[1]),enumerate(map(lambda x: x.result() ,as_completed(games)))):
-                callback("gamerequested",*game)
-                
-                yield game[1]
+            games = (executor.submit(makegamebetterwrapper, game) for game in response)
+            completed = 0
+            pending = set(itertools.islice(games,20))
+            while pending:       
+                done, pending = wait(pending, return_when=FIRST_COMPLETED)
+                for game in(map(lambda x: x.result() ,done)):
+                    completed += 1
+                    pending.update(itertools.islice(games, 1))
+                    if not game:
+                        continue
+                    callback("gamerequested",completed,game)
+                    yield game
+                    
             
 
         # yield from map(lambda x: functools.partial(makegamebetter,x),response)
@@ -145,6 +165,8 @@ def parseplayers():
             continue
         if len(output) > 800:
             sleeptime = 2
+        if len(output) < 300:
+            sleeptime = 120
         try:
             print("requesting steamids")
             response = requests.get("https://api.deadlock-api.com/v1/players/steam",params={"account_ids":",".join(list(map(lambda x: str(x[0]),output)))})
@@ -171,7 +193,7 @@ def parseplayers():
 
 
 
-def parsegame(game,i=0):
+def parsegame(game,whoparsed):
     try:
     # print(type(game))
         if type(game) == tuple:
@@ -271,10 +293,15 @@ def parsegame(game,i=0):
             # print(f"commit {time.time()-now:.3f}")
             # now=time.time()
         # print("saved game",game["match"]["match_id"],(int(time.time()-game["match"]["unix"])//3600),"h", int(((time.time()-game["match"]["unix"]) % 3600) // 60),"m", int((time.time()-game["match"]["unix"]) % 60),"s behind",f"Pending save tasks: {parser._work_queue.qsize()}")
-        callback("savedgame",game["match"]["match_id"],int(time.time()-game["match"]["unix"]),parser._work_queue.qsize())
+        callback("savedgame",game["match"]["match_id"],int(time.time()-game["match"]["unix"]),parser._work_queue.qsize(),whoparsed)
     except:
         traceback.print_exc()
 
+@on("savedgame")
+def savedgame(match_id,timetosave,savequeue,whoparsed):
+    with querywrapper() as query:
+        query.execute("INSERT INTO whoparsed (parser,match_id) VALUES (%s,%s) ON CONFLICT (match_id) DO UPDATE SET parser = %s",(whoparsed,match_id,whoparsed))
+        query.commit() 
     
 def main():
     threading.Thread(target=parseplayers,daemon=True).start()
@@ -302,7 +329,7 @@ def submitdemo():
         return {"oh god pls no","pants"}
     for game in request.get_json():
         # print("parsed game",game["results"]["deadlock-chat-messages"]["match"]["match_id"],"with",request.headers["token"])
-        parser.submit(parsegame, game)
+        parser.submit(parsegame, game,request.headers["token"]),
     callback("submitdemo", request.headers["token"],len(request.get_json()),parser._work_queue.qsize())
     return {"great":"good"}
 

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Demo updater status</title>
+		<link rel="icon" href="data:," />
+		<style>
+			:root { color-scheme: dark; font: 1rem system-ui, sans-serif; background: #181818; }
+			body { margin: 0; padding: 1rem; }
+			img { display: block; width: min(100%, 78rem); height: auto; }
+			[hidden] { display: none; }
+		</style>
+	</head>
+	<body>
+		<main>
+			<p id="message" role="status">Waiting for the updater…</p>
+			<img id="frame" alt="Live demo batch, downloader progress and save statistics" hidden />
+			<noscript>Enable JavaScript to receive live status images.</noscript>
+		</main>
+		<script>
+			const frame = document.getElementById('frame');
+			const message = document.getElementById('message');
+			let stream;
+
+			window.addEventListener('pageshow', () => {
+				stream = new EventSource('/status/events');
+				stream.onmessage = (event) => {
+					frame.src = 'data:image/svg+xml;base64,' + event.data;
+					frame.hidden = false;
+					message.hidden = true;
+				};
+				stream.onopen = () => {
+					message.textContent = 'Waiting for the updater…';
+					message.hidden = !frame.hidden;
+				};
+				stream.onerror = () => {
+					message.textContent = 'Connection interrupted. Reconnecting…';
+					message.hidden = false;
+				};
+			});
+			window.addEventListener('pagehide', () => stream?.close());
+		</script>
+	</body>
+</html>
