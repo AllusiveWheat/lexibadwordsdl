@@ -26,7 +26,9 @@ with open("tokens.txt","r") as f:
         
 def getbrokengames():
     with querywrapper() as query:
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) LIMIT 10000",(int(time.time())-3600*1,))
+        print("pulling broken rows")
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s)",(int(time.time())-3600*1,))
+        print("pulled broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 
 def getnewgames():
@@ -74,7 +76,7 @@ def getnewgames():
         # yield list(map(lambda x: x["match_id"],r.json()))
         if future.done():
             broken = future.result()
-            print("adding",len(broken),"games")
+            print("adding",len(broken),"broken games")
             response.extend(broken)
             future = brokengetter.submit(getbrokengames)
         print("got matches in",f"{time.time() - now:.3f}")

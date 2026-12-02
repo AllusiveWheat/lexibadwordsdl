@@ -7,6 +7,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let mut args = std::env::args_os().skip(1);
     let mut token = None;
     let mut threads = None;
+    let mut rate_limit = None;
     while let Some(arg) = args.next() {
         if arg == "-token" {
             let value = args.next().ok_or("-token requires a value")?;
@@ -23,9 +24,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                     .and_then(|s| s.parse::<NonZeroUsize>().ok())
                     .ok_or("-threads requires a positive integer")?,
             );
+        } else if arg == "-rate_limit" {
+            let value = args.next().ok_or("-rate_limit requires a value in Mbps")?;
+            rate_limit = Some(
+                value
+                    .into_string()
+                    .map_err(|_| "-rate_limit must be valid UTF-8")?,
+            );
         }
     }
-    let config = Config::from_env_with_concurrency(threads)?;
+    let config = Config::from_env_with_limits(threads, rate_limit.as_deref())?;
     coordinator::run_with_token(config, token, shutdown()).await
 }
 

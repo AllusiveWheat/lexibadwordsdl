@@ -762,6 +762,14 @@ async fn stalled_sequential_replay_times_out_after_its_last_chunk() {
     replay_stream_case(true).await;
 }
 
+#[test]
+fn download_rate_override_uses_decimal_mbps() {
+    for (rate, bytes_per_second) in [("12.5", 1_562_500), ("0", 0)] {
+        let config = Config::from_env_with_limits(None, Some(rate)).unwrap();
+        assert_eq!(config.max_download_bytes_per_second, bytes_per_second);
+    }
+}
+
 #[tokio::test]
 async fn concurrent_replays_share_the_download_rate_without_timing_out() {
     let demo = chat_demo();

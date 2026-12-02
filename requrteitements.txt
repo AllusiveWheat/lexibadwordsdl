@@ -48,6 +48,7 @@ python-socketio==5.16.3
 pytz==2026.2
 rcon==2.4.9
 requests==2.33.0
+resvg-py==0.5.0
 rich==15.0.0
 schedule==1.2.2
 simple-websocket==1.1.0

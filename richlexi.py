@@ -5,6 +5,8 @@ from io import StringIO
 from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from matplotlib import get_data_path
+from resvg_py import svg_to_bytes
 from rich.console import Console, Group
 from rich.live import Live
 from rich.table import Column, Table
@@ -64,30 +66,48 @@ class OrderedProgress(Progress):
     def get_renderables(self):
         yield self.ranked_table()
 
-    def ranked_table(self, *, public=False):
+    def ranked_table(self, *, public=False, numbered=False):
         rows = [copy(task) for task in self.tasks]
         total = sum(row.completed for row in rows)
 
         for row in rows:
             row.total = total
-            if public:
-                row.description = f"[white]Worker {row.id + 1}"
+
+            row.description = f"[white]{row.description}"
 
         rows.sort(key=lambda row: row.completed, reverse=True)
         return self.make_tasks_table(rows)
 
 
-def write_status_svg(path: Path):
-    """Atomically replace the public snapshot with the current progress tables."""
+def render_status_svg(workers: Table):
     console = Console(file=StringIO(), record=True, width=max(100, progress.console.width))
+    console.print(Group(progress, workers, savestats))
+    return console.export_svg(title="Demo updater (updates every like 2s)")
+
+
+def write_status_svg(path: Path):
+    """Publish complete live and link-preview frames using atomic renames."""
     with lock:
         workers = downloaderprogress.ranked_table(public=True)
-    console.print(Group(progress, workers, savestats))
-    svg = console.export_svg(title="Demo updater")
+        preview_workers = downloaderprogress.ranked_table(numbered=True)
     with TemporaryDirectory(dir=path.parent) as directory:
         temporary = Path(directory) / "status.svg"
-        temporary.write_text(svg, encoding="utf-8")
+        temporary.write_text(render_status_svg(workers), encoding="utf-8")
         temporary.replace(path)
+        fonts = Path(get_data_path()) / "fonts" / "ttf"
+        png = svg_to_bytes(
+            svg_string=render_status_svg(preview_workers).replace("font-family: arial;", "font-family: DejaVu Sans;"),
+            width=1200,
+            skip_system_fonts=True,
+            font_family="DejaVu Sans",
+            monospace_family="DejaVu Sans Mono",
+            font_files=[str(fonts / name) for name in (
+                "DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf", "DejaVuSans-Bold.ttf"
+            )],
+        )
+        preview = Path(directory) / "preview.png"
+        preview.write_bytes(png)
+        preview.replace(path.with_name("preview.png"))
 
 
 class StatusDisplay(Live):
@@ -105,8 +125,8 @@ class StatusDisplay(Live):
         if self.frame % self.every_n_frames == 0:
             try:
                 write_status_svg(self.path)
-            except OSError as error:
-                self.console.log(f"Could not write status SVG: {error}", markup=False)
+            except (OSError, ValueError) as error:
+                self.console.log(f"Could not write status snapshot: {error}", markup=False)
 
 tabledata = {"completed": 0, "democorrect": 0, "demoretry": 0, "demobad": 0}
 progress = Progress(

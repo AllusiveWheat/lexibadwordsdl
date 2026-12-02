@@ -145,7 +145,7 @@ Configuration (environment variables):
 | `DEMO_SURPLUS` | `10` | Target number of URLs waiting for a worker |
 | `MAX_FINISHED_DEMOS` | `50` | Maximum finished demos awaiting upload acknowledgement (positive integer) |
 | `MAX_DOWNLOAD_BYTES` | `536870912` | Maximum downloaded size (512 MiB) |
-| `MAX_DOWNLOAD_SPEED` | `0` | Combined replay download rate in Mbps (`0` is unlimited) |
+| `MAX_DOWNLOAD_SPEED` | `0` | Combined replay download rate in Mbps. Pass `-rate_limit 12.5` to override it for one launch, or `-rate_limit 0` for unlimited downloads. |
 | `MAX_DEMO_BYTES` | `2147483648` | Maximum decompressed size (2 GiB) |
 | `MAX_CONCURRENT_REQUESTS` | `12` | Maximum replays downloaded or parsed concurrently. Pass `-threads 4` to override it for one launch with a positive integer. |
 | `DOWNLOAD_READ_TIMEOUT_SECONDS` | `30` | Time allowed for replay response headers or between body reads |

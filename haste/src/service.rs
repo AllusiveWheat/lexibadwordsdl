@@ -43,11 +43,18 @@ impl Default for Config {
 
 impl Config {
     pub fn from_env() -> Result<Self, io::Error> {
-        Self::from_env_with_concurrency(None)
+        Self::from_env_with_limits(None, None)
     }
 
     pub fn from_env_with_concurrency(
         concurrency: Option<std::num::NonZeroUsize>,
+    ) -> Result<Self, io::Error> {
+        Self::from_env_with_limits(concurrency, None)
+    }
+
+    pub fn from_env_with_limits(
+        concurrency: Option<std::num::NonZeroUsize>,
+        rate_limit: Option<&str>,
     ) -> Result<Self, io::Error> {
         fn positive(name: &str, default: usize) -> Result<usize, io::Error> {
             match std::env::var(name) {
@@ -71,15 +78,23 @@ impl Config {
                 Semaphore::MAX_PERMITS
             )));
         }
-        let max_download_bytes_per_second = match std::env::var("MAX_DOWNLOAD_SPEED") {
-            Ok(value) if !value.is_empty() => value
+        fn bytes_per_second(value: &str, setting: &str) -> Result<u64, io::Error> {
+            value
                 .parse::<f64>()
                 .ok()
                 .filter(|speed| speed.is_finite() && *speed >= 0.0)
                 .map(|speed| (speed * 125_000.0).ceil() as u64)
-                .ok_or_else(|| io::Error::other("MAX_DOWNLOAD_SPEED must be nonnegative Mbps"))?,
-            Ok(_) | Err(std::env::VarError::NotPresent) => defaults.max_download_bytes_per_second,
-            Err(error) => return Err(io::Error::other(error)),
+                .ok_or_else(|| io::Error::other(format!("{setting} must be nonnegative Mbps")))
+        }
+        let max_download_bytes_per_second = match rate_limit {
+            Some(value) => bytes_per_second(value, "-rate_limit")?,
+            None => match std::env::var("MAX_DOWNLOAD_SPEED") {
+                Ok(value) if !value.is_empty() => bytes_per_second(&value, "MAX_DOWNLOAD_SPEED")?,
+                Ok(_) | Err(std::env::VarError::NotPresent) => {
+                    defaults.max_download_bytes_per_second
+                }
+                Err(error) => return Err(io::Error::other(error)),
+            },
         };
         Ok(Self {
             max_download_bytes: positive("MAX_DOWNLOAD_BYTES", defaults.max_download_bytes)?,
