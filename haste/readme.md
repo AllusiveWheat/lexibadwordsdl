@@ -141,7 +141,7 @@ Configuration (environment variables):
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `COORDINATOR_ENDPOINT` | `https://deadlock.lexi.tf:443/haste` | Coordinator base URL including any path prefix |
-| `TOKEN` | `unknown` | Shared coordinator token. Launching with `haste-client.exe -token "your-token"` overrides it for that run. |
+| `TOKEN` | `unknown` | Shared coordinator token. Launching with `haste-client.exe -token "your-token"` overrides it for that run. Haste prints the selected token to stderr once at startup. |
 | `DEMO_SURPLUS` | `10` | Target number of URLs waiting for a worker |
 | `MAX_FINISHED_DEMOS` | `50` | Maximum finished demos awaiting upload acknowledgement (positive integer) |
 | `MAX_DOWNLOAD_BYTES` | `536870912` | Maximum downloaded size (512 MiB) |

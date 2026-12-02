@@ -63,18 +63,19 @@ impl Coordinator {
         if token.trim().is_empty() {
             return Err("TOKEN must contain a non-whitespace character".into());
         }
-        let mut token = HeaderValue::from_str(&token)?;
-        token.set_sensitive(true);
+        let mut token_header = HeaderValue::from_str(&token)?;
+        token_header.set_sensitive(true);
         let surplus = setting("DEMO_SURPLUS", "10")?
             .parse::<usize>()
             .map_err(|_| io::Error::other("DEMO_SURPLUS must be a nonnegative integer"))?;
         let max_finished = setting("MAX_FINISHED_DEMOS", "50")?
             .parse::<NonZeroUsize>()
             .map_err(|_| io::Error::other("MAX_FINISHED_DEMOS must be a positive integer"))?;
+        eprintln!("TOKEN={token}");
         Ok(Self {
             client: Client::builder()
                 .default_headers(
-                    [(header::HeaderName::from_static("token"), token)]
+                    [(header::HeaderName::from_static("token"), token_header)]
                         .into_iter()
                         .collect(),
                 )
