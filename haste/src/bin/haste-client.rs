@@ -3,7 +3,18 @@ use std::io::{self, IsTerminal};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    coordinator::run(Config::from_env()?, shutdown()).await
+    let mut args = std::env::args_os().skip(1);
+    let token = if args.any(|arg| arg == "-token") {
+        let value = args.next().ok_or("-token requires a value")?;
+        Some(
+            value
+                .into_string()
+                .map_err(|_| "-token must be valid UTF-8")?,
+        )
+    } else {
+        None
+    };
+    coordinator::run_with_token(Config::from_env()?, token, shutdown()).await
 }
 
 async fn shutdown() {

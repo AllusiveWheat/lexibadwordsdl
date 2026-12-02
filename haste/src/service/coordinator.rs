@@ -29,7 +29,7 @@ struct Coordinator {
 }
 
 impl Coordinator {
-    fn from_env() -> Result<Self, Error> {
+    fn from_env(token_override: Option<String>) -> Result<Self, Error> {
         fn setting(name: &str, default: &str) -> Result<String, io::Error> {
             match env::var(name) {
                 Ok(value) if !value.is_empty() => Ok(value),
@@ -56,7 +56,10 @@ impl Coordinator {
             url.path_segments_mut().unwrap().pop_if_empty().push(name);
             url
         };
-        let token = setting("TOKEN", "unknown")?;
+        let token = match token_override {
+            Some(value) => value,
+            None => setting("TOKEN", "unknown")?,
+        };
         if token.trim().is_empty() {
             return Err("TOKEN must contain a non-whitespace character".into());
         }
@@ -134,7 +137,15 @@ impl Coordinator {
 }
 
 pub async fn run(config: Config, shutdown: impl Future<Output = ()>) -> Result<(), Error> {
-    let coordinator = Coordinator::from_env()?;
+    run_with_token(config, None, shutdown).await
+}
+
+pub async fn run_with_token(
+    config: Config,
+    token_override: Option<String>,
+    shutdown: impl Future<Output = ()>,
+) -> Result<(), Error> {
+    let coordinator = Coordinator::from_env(token_override)?;
     let capacity = config.max_concurrent_requests;
     let target = capacity
         .checked_add(coordinator.surplus)

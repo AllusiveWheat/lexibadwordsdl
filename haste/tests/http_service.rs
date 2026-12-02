@@ -1018,7 +1018,8 @@ async fn coordinator_shares_queued_urls_and_submits_the_parse_response() {
 
     let _client = ClientProcess(
         Command::new(env!("CARGO_BIN_EXE_haste-client"))
-            .env("TOKEN", "test-token")
+            .env("TOKEN", "env-token")
+            .args(["-token", "test-token"])
             .env(
                 "COORDINATOR_ENDPOINT",
                 coordinator.url.replace("/demo.dem.bz2", "/abc"),
