@@ -235,6 +235,25 @@ class TaskBarColumn(BarColumn):
         return bar
 
 
+class Statsstuff(ProgressColumn):
+    def render(self, task):
+        # seconds = max(0, int(time.time()) - task.fields["savedata"]["demos"])
+        now = time.time()
+        if not task.fields["savedata"]:
+            return Text("waiting for data")
+        cutoff = min(90,task.fields["savedata"]["demos"] and now-task.fields["savedata"]["demos"][0] or 60)
+        persecond = f"{len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["savedata"]["demos"])))/cutoff:>3.2f}"
+        behind = " ".join([str(int(task.fields["savedata"]["timestamp"])//3600).rjust(4),"h", str(int(((task.fields["savedata"]["timestamp"]) % 3600) // 60)).rjust(2),"m", str(int((task.fields["savedata"]["timestamp"]) % 60)).rjust(2),"s"])
+        savequeue = task.fields["savedata"]["savequeue"]
+        # return Text(f"Saves/S: [gold]{persecond}[white] behind: [gold]{behind}[white] Savequeue: [gold]{savequeue:>3}[white] Mostrecentmatchid: [gold]{task.fields["savedata"]["lastmatchid"]:>3}[white]")
+        # return Text("woag")
+        return Text.from_markup(
+        f"Saves/S:[gold1]{persecond}[/] "
+        f"behind:[gold1]{behind}[/] "
+        f"Savequeue:[gold1]{savequeue:>3}[/] "
+        f"Mostrecentmatchid:[gold1]{task.fields["savedata"]["lastmatchid"]:>3}[/]",
+        style="white",
+)
 class OrderedProgress(Progress):
     def get_renderables(self):
         rows = [copy(task) for task in self.tasks]
@@ -255,6 +274,7 @@ progress = Progress(
     TaskProgressColumn(justify="right"),
     TextColumn("{task.fields[moreinfo]}"),
 )
+savestats = Progress(    TextColumn("[progress.description]{task.description}"),Statsstuff())
 progress.start()
 tasks = {}
 downloadertasks = {}
@@ -267,6 +287,8 @@ downloaderprogress = OrderedProgress(    TextColumn("[progress.description]{task
     MofNCompleteColumn("/", table_column=Column(justify="right")),
     TaskProgressColumn(justify="right"), LastSeenColumn())
 downloaderprogress.start()
+statsbar = savestats.add_task("[pink]stats",savedata = {})
+savestats.start()
 @on("loadinggames")
 def loadinggames():
     # with lock:
@@ -294,7 +316,13 @@ def salted(sucses):
         progress.update(tasks["salted"], advance=  1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]}" )
 @on("savedgame")
 def savedgame(match_id,timetosave,savequeue):
-    pass
+    tabledata.setdefault("savestatus",{"demos":[]})
+    now = int(time.time())
+    tabledata["savestatus"]["demos"] = list(itertools.dropwhile(lambda x: x < now - 120,[*tabledata["savestatus"]["demos"],now]))
+    tabledata["savestatus"]["lastmatchid"] = match_id
+    tabledata["savestatus"]["timestamp"] = timetosave
+    tabledata["savestatus"]["savequeue"] = savequeue
+    savestats.update(statsbar,savedata = tabledata["savestatus"])
 @on("heardfrom")
 def heardfrom(token):
     with lock:

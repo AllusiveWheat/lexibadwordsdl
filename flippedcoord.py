@@ -270,7 +270,7 @@ def parsegame(game,i=0):
             query.commit()
             # print(f"commit {time.time()-now:.3f}")
             # now=time.time()
-        print("saved game",game["match"]["match_id"],(int(time.time()-game["match"]["unix"])//3600),"h", int(((time.time()-game["match"]["unix"]) % 3600) // 60),"m", int((time.time()-game["match"]["unix"]) % 60),"s behind",f"Pending save tasks: {parser._work_queue.qsize()}")
+        # print("saved game",game["match"]["match_id"],(int(time.time()-game["match"]["unix"])//3600),"h", int(((time.time()-game["match"]["unix"]) % 3600) // 60),"m", int((time.time()-game["match"]["unix"]) % 60),"s behind",f"Pending save tasks: {parser._work_queue.qsize()}")
         callback("savedgame",game["match"]["match_id"],int(time.time()-game["match"]["unix"]),parser._work_queue.qsize())
     except:
         traceback.print_exc()
