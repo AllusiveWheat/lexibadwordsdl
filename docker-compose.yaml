@@ -31,7 +31,7 @@ services:
       net.ipv4.ip_unprivileged_port_start: "0"
   lexifrontdl:
     volumes:
-      - demo-status:/var/lib/demo-status:ro
+      - /mnt/bigdrives/demo-status:/var/lib/demo-status:ro
     build:
       context: ./sveltelexi
       dockerfile: ./dockerfile
@@ -109,7 +109,7 @@ services:
       - ./duckdbtest.py:/app/duckdbtest.py:ro
       - ./.env:/app/.env
       - ./richlexi.py:/app/richlexi.py:ro
-      - demo-status:/var/lib/demo-status
+      - /mnt/bigdrives/demo-status:/var/lib/demo-status
       # - ./statscache.json:/app/statscache.json:rw
       # - ./slurcloud.py:/app/slurcloud.py:ro
       # - ./chatfilters:/app/chatfilters:ro
@@ -216,5 +216,3 @@ services:
       timeout: 3s
       retries: 20
 
-volumes:
-  demo-status:

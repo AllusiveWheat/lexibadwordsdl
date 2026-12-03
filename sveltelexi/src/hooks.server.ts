@@ -23,6 +23,6 @@ async function sendcooldata(event: RequestEvent) {
 		// console.log(event.request.headers)
 		// console.log(response)
 	} catch {
-		console.log("Pants")
+		// console.log("Pants")
 		}
 }

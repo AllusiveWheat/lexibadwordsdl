@@ -1,4 +1,4 @@
 from initsql import *
 with querywrapper() as query:
-    query.execute("SELECT COUNT(*) FROM match LIMIT 1000")
+    query.execute(" SELECT * FROM pg_tablespace")
     print(list(query.fetchall()))

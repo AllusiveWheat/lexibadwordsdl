@@ -5,7 +5,7 @@
 	import faviconUrl from '$lib/images/logosmall.png';
 	import type { PageData } from './$types';
 	const utcDate = new Date('2026-07-23T08:00:00Z');
-	import { getwordclouddaily,dbstats } from '$lib/remote/data.remote';
+	import { getwordclouddaily } from '$lib/remote/data.remote';
 	import Search from '$lib/morestuff/Search.svelte';
 	const localTime = utcDate.toLocaleString()
 	// 	undefined, {
@@ -14,7 +14,7 @@
 
 	// 	day: 'numeric'
 	// });
-	let thing = await dbstats()
+	// let thing = await dbstats()
 	let blurradius = $state(23)
 
 	let { data }: { data: PageData } = $props();
@@ -56,7 +56,7 @@
 			</div>
 		{/if} -->
 	</div>
-	<div>{JSON.stringify(thing)}</div>
+	<!-- <div>{JSON.stringify(thing)}</div> -->
 	<div class="whomadethisshowthingy">
 		Made by
 		<u style="text-decoration-color: rgba(255,180,200,0.8)">

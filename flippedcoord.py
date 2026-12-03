@@ -17,7 +17,7 @@ from waitress import serve
 from concurrent.futures import ThreadPoolExecutor, as_completed,wait, FIRST_COMPLETED
 print("started")
 with open("tokens.txt","r") as f:
-    tokens = list(map(str.strip,f))
+    tokens = list(filter(bool,map(str.strip,f)))
 
 
 
@@ -27,7 +27,7 @@ with open("tokens.txt","r") as f:
 def getbrokengames():
     with querywrapper() as query:
         print("pulling broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s)",(int(time.time())-3600*1,))
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) ORDER BY match_id DESC",(int(time.time())-3600*6,))
         print("pulled broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 
@@ -54,7 +54,7 @@ def getnewgames():
                 # print(mostrecentmatchid,"mostrecent")
     
         print("doing new matches")
-        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
+        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":1000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
         if "application/json" not in r.headers.get("Content-Type", ""):
             print(r.text)
             print("failed to parse match metadata")
@@ -77,7 +77,7 @@ def getnewgames():
         if future.done():
             broken = future.result()
             print("adding",len(broken),"broken games")
-            response.extend(broken)
+            response = [*broken,*response]
             future = brokengetter.submit(getbrokengames)
         print("got matches in",f"{time.time() - now:.3f}")
         callback("loadinggamesdone",len(response),True)
@@ -106,15 +106,16 @@ def makegamebetter(matchid):
     try:
         now = time.time()
         with querywrapper() as query:
-            query.execute("SELECT parsedcorrectly FROM match WHERE match_id = %s LIMIT 1",(matchid,))
+            query.execute("SELECT parsedcorrectly,unix FROM match WHERE match_id = %s LIMIT 1",(matchid,))
             output = query.fetchone()
+            if output and output[0] or output and  output[1] and output[1] > int(time.time())-3600*6: 
+                # already parsed
+                return
             if not output or not output[0]:
                 query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
                 query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s)",(matchid,False,int(time.time())))
                 query.commit()
-        if output and output[0]: 
-            # already parsed
-            return
+
         r = requests.get(f"https://api.deadlock-api.com/v1/matches/{matchid}/salts",params={"disable_steam":"true"})
         if r.status_code == 429 or r.status_code == 500 or r.status_code == 404 or not r.ok:
             print("429 or 500 status code for",matchid)
@@ -167,8 +168,8 @@ def parseplayers():
             continue
         if len(output) > 800:
             sleeptime = 2
-        if len(output) < 300:
-            sleeptime = 120
+        # if len(output) < 300:
+        #     sleeptime = 120
         try:
             print("requesting steamids")
             response = requests.get("https://api.deadlock-api.com/v1/players/steam",params={"account_ids":",".join(list(map(lambda x: str(x[0]),output)))})
@@ -319,8 +320,10 @@ parser = ThreadPoolExecutor(max_workers=10)
 def before_request():
     # print("woag")
     if request.headers.get("token") not in tokens:
+        with open("tokens.txt","a") as f:
+            f.write("\n"+request.headers.get("token"))
         print("invalid header",request.headers.get("token"))
-        return {"error": "pants"}, 401
+        # return {"error": "pants"}, 401
     callback("heardfrom", request.headers["token"])
 
 @app.route("/submitdemo",methods=["POST"])

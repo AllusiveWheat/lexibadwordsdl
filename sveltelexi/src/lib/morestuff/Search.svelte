@@ -160,7 +160,7 @@ let luckyid = null
             <div class="suggestionname">
               {value["personaname"]}
             </div>
-            {#if value["match_ids"].length != 0}<span class="logcounter">{value["match_ids"].length == 1 ? '1 match' : `${value["match_ids"].length} matches`}</span>{/if}
+            {#if value["match_count"] != 0}<span class="logcounter">{value["match_count"] == 1 ? '1 match' : `${value["match_count"]} matches`}</span>{/if}
           </button>
         {/each}
           {#if matches.length}

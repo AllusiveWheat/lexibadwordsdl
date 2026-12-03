@@ -79,7 +79,7 @@ export type PlayedWithResponse = {
 
 export type Playerdeadlock = {
     avatar: string,
-    match_ids: Array<number>
+    match_count: number
     personaname: string
     profileurl: string
     account_id: number

@@ -148,7 +148,7 @@ downloaderprogress = OrderedProgress(    TextColumn("[progress.description]{task
     MofNCompleteColumn("/", table_column=Column(justify="right")),
     TaskProgressColumn(justify="right"), LastSeenColumn())
 statsbar = savestats.add_task("[pink]stats",savedata = {})
-status_display = StatusDisplay(every_n_frames=20, path=getenv("STATUS_SVG_PATH", "status.svg"))
+status_display = StatusDisplay(every_n_frames=2, path=getenv("STATUS_SVG_PATH", "status.svg"))
 status_display.start(refresh=True)
 @on("loadinggames")
 def loadinggames():

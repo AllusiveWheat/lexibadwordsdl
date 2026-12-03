@@ -178,8 +178,8 @@ class querywrapper:
     def __exit__(self, exc_type, exc_val, exc_tb):
         if exc_type:
             self.conn.rollback()
-        else:
-            self.conn.commit()
+        # else:
+        #     self.conn.commit()
         self.cleanup()
         return False  # important: don't suppress exceptions
 
@@ -274,7 +274,6 @@ def init():
 
 
     c.execute("""CREATE TABLE IF NOT EXISTS players (
-    match_ids INTEGER[],
     account_id INTEGER,
     profileurl TEXT,
     avatar TEXT,
@@ -300,9 +299,14 @@ def init():
     match_id INTEGER,
     PRIMARY KEY (match_id)
     )""")
+    # c.execute("DROP MATERIALIZED VIEW IF EXISTS playermatchcount")
+    c.execute("CREATE MATERIALIZED VIEW IF NOT EXISTS playermatchcount AS SELECT account_id,COUNT(match_id) FROM playermatches GROUP BY account_id")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_playermatchcount_account_id ON playermatchcount (account_id);")
     c.execute("ALTER TABLE chat ADD COLUMN IF NOT EXISTS tick INTEGER")
     c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")
-    c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS parser TEXT")
+    # c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS parser TEXT")
+    # c.execute("ALTER TABLE match DROP COLUMN IF EXISTS parser")
+    # c.execute("ALTER TABLE players DROP COLUMN IF EXISTS match_ids")
     # print("making indexes")
     c.execute("CREATE INDEX IF NOT EXISTS idx_events_killer_account_id ON events (killer_account_id)")
     # print("1")
@@ -460,6 +464,6 @@ def init():
     # c.execute("CREATE INDEX IF NOT EXISTS idx_usernames_steamid ON usernames (steamid)")
     conn.commit()
     pgpool.putconn(conn)
-# if "chat" not in tables:
-#     init()
-# init()
+if "chat" not in tables:
+    init()
+init()

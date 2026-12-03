@@ -34,15 +34,18 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
     now = time.time()
     limit = int(limit)
     offset = int(offset)
-    # print(toaccountid(name))
+    if len(name) <= 2:
+        print("return")
+        return []
+    selectstring = "SELECT p.account_id, p.personaname, p.avatar, p.profileurl, 6 AS matchcount FROM players p"  
     if not (accountid := toaccountid(name)) and len(name.rsplit("id/")) == 2 and not strict:
         with querywrapper() as query:
-            query.execute("SELECT account_id,personaname,avatar,match_ids,profileurl FROM players WHERE profileurl LIKE %s",(f"https://steamcommunity.com/id/{name.rsplit("id/",1)[1].replace("/","")}/",))
+            query.execute(f"{selectstring} WHERE profileurl LIKE %s",(f"https://steamcommunity.com/id/{name.rsplit("id/",1)[1].replace("/","")}/",))
             output = query.fetchone()
             # print("here1",output)
     elif accountid or strict:
         with querywrapper() as query:
-            query.execute("SELECT account_id,personaname,avatar,match_ids,profileurl FROM players WHERE account_id = %s",(accountid,))
+            query.execute(f"{selectstring} WHERE account_id = %s",(accountid,))
             output = query.fetchone()   
             # print("HERE")
             if not output:
@@ -54,10 +57,10 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
 
         with querywrapper() as query:
             # print("here")
-            query.execute("SELECT account_id,personaname,avatar,match_ids,profileurl FROM players WHERE personaname ILIKE %s ORDER BY personaname ILIKE %s DESC,cardinality(match_ids) DESC ,LENGTH(personaname) LIMIT %s OFFSET %s",(f"%{(name).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}%",f"{(name).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}",limit,offset))
+            query.execute(f"{selectstring} WHERE personaname ILIKE %s LIMIT %s OFFSET %s",(f"%{(name).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}%",limit,offset))
             output = query.fetchall()
-    print(f"{time.time() - now:.3f}")
-    return list(map(lambda x: ({"account_id":x[0],"personaname":x[1],"avatar":x[2],"match_ids":x[3],"profileurl":x[4]}),output))
+    print(f"{name} {time.time() - now:.3f}")
+    return list(map(lambda x: ({"account_id":x[0],"personaname":x[1],"avatar":x[2],"profileurl":x[3],"match_count":x[4]}),output))
 
 # print(searchforplayer("[U:1:1028429733]"))
 # print(json.dumps(searchforplayer("soft cl"),indent=4))
@@ -119,6 +122,7 @@ def accountidormatchid(request):
 
 @app.route("/search",methods=["POST","GET"])
 def search():
+    print("searching for",(request.args.get("name") or request.get_json()["name"]).lower())
     querycount = request.method == "POST" and request.get_json().get("querycount")
     if not querycount:
         return searchforplayer((request.args.get("name") or request.get_json()["name"]).lower())
@@ -152,9 +156,9 @@ def events():
         return {}, 404
     return getevents(id,column=="match_id")
 
-@app.route("/stats", methods=["POST", "GET"])
-def stats():
-    return (statsc())
+# @app.route("/stats", methods=["POST", "GET"])
+# def stats():
+#     return (statsc())
 
 @app.route("/playerdetails",methods=["POST","GET"])
 def details():
