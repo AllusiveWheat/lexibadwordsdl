@@ -54,7 +54,7 @@ def getnewgames():
                 # print(mostrecentmatchid,"mostrecent")
     
         print("doing new matches")
-        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":1000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
+        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
         if "application/json" not in r.headers.get("Content-Type", ""):
             print(r.text)
             print("failed to parse match metadata")
@@ -307,9 +307,9 @@ def savedgame(match_id,timetosave,savequeue,whoparsed):
         query.commit() 
     
 def main():
-    threading.Thread(target=parseplayers,daemon=True).start()
+    # threading.Thread(target=parseplayers,daemon=True).start()
     # threading.Thread(target=matchrepairer,daemon=True).start()
-    CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf"] or "*"}})
+    CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf","*"] or "*"}})
     serve(app, host="0.0.0.0", port=3441, threads=20, connection_limit=200) 
 lock = threading.Lock()
 app = Flask(__name__)

@@ -466,4 +466,4 @@ def init():
     pgpool.putconn(conn)
 if "chat" not in tables:
     init()
-init()
+# init()
