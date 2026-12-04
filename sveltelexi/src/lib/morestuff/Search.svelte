@@ -108,7 +108,8 @@ let luckyid = null
         }catch{
       
             // console.log("pants")
-          alert(`lucky is not working ${lucky.error}`);}
+          // alert(`lucky is not working ${lucky.error}`);
+          }
  })
 
 </script>

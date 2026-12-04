@@ -18,7 +18,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed,wait, FIRST_COMP
 print("started weee")
 with open("tokens.txt","r") as f:
     tokens = list(filter(bool,map(str.strip,f)))
-
+with querywrapper() as query:
+    query.execute("SELECT table_name,column_name FROM information_schema.columns")
+    rows = functools.reduce(lambda a,b: {**a,b[0]:[*a.get(b[0],[]),b[1]]}, query.fetchall(),{})
+# a is the accumulater b is the iterable
 
 
 
@@ -209,10 +212,7 @@ def parsegame(game,whoparsed):
         # now = time.time()
         game = game["results"]["deadlock-chat-messages"]
         # print("saving game",game["match"]["match_id"])
-        with querywrapper() as query:
-            query.execute("SELECT table_name,column_name FROM information_schema.columns")
-            rows = functools.reduce(lambda a,b: {**a,b[0]:[*a.get(b[0],[]),b[1]]}, query.fetchall(),{})
-        # a is the accumulater b is the iterable
+
         with querywrapper() as query:
             query.execute("SELECT game_mode FROM match WHERE match_id = %s",(game["match"]["match_id"],))
             hasalreadybeendone = query.fetchone()
