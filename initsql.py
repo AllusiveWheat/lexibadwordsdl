@@ -299,11 +299,30 @@ def init():
     match_id INTEGER,
     PRIMARY KEY (match_id)
     )""")
-    # c.execute("DROP MATERIALIZED VIEW IF EXISTS playermatchcount")
+    # c.execute("DROP MATERIALIZED VIEW IF EXISTS shortnames")
     c.execute("CREATE MATERIALIZED VIEW IF NOT EXISTS playermatchcount AS SELECT account_id AS account_id,COUNT(match_id) AS matches FROM playermatches GROUP BY account_id")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_playermatchcount_account_id ON playermatchcount (account_id);")
+    c.execute("""
+        CREATE MATERIALIZED VIEW IF NOT EXISTS shortnames AS
+        WITH RECURSIVE combinations(value) AS (
+            SELECT ''::text
+            UNION ALL
+            SELECT c.value || chr(a.code)
+            FROM combinations AS c
+            CROSS JOIN generate_series(97, 122) AS a(code)
+            WHERE length(c.value) < 2
+        )
+        SELECT c.value AS personaname,
+            p.account_id AS account_id,
+            COALESCE(m.matches, 0) AS matches
+        FROM combinations AS c
+        JOIN players AS p
+        ON p.personaname ILIKE c.value
+        LEFT JOIN playermatchcount AS m
+        ON m.account_id = p.account_id;
+        """) #woa is fancy
     c.execute("ALTER TABLE chat ADD COLUMN IF NOT EXISTS tick INTEGER")
-    # c.execute("ALTER INDEX idx_playermatchcount_account_id SET TABLESPACE ssd_indexes")
+    # c.execute("ALTER MATERIALIZED VIEW shortnames SET TABLESPACE ssd_indexes")
     c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")
     # c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS parser TEXT")
     # c.execute("ALTER TABLE match DROP COLUMN IF EXISTS parser")
