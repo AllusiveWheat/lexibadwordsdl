@@ -1,4 +1,5 @@
 mod items;
+mod soul_bags;
 
 use std::collections::BTreeMap;
 use std::io::{self, Read, Seek};
@@ -15,7 +16,7 @@ use crate::parser::{Context, Parser, Visitor};
 use crate::valveprotos::common::{CDemoClassInfo, CDemoFileHeader, CMsgPlayerInfo, EDemoCommands};
 use crate::valveprotos::deadlock::{
     CCitadelUserMessageItemPurchaseNotification, CCitadelUserMsgChatMsg,
-    CCitadelUserMsgPostMatchDetails, CitadelUserMessageIds,
+    CCitadelUserMsgCurrencyChanged, CCitadelUserMsgPostMatchDetails, CitadelUserMessageIds,
 };
 use base64::Engine as _;
 use prost::Message as _;
@@ -134,6 +135,7 @@ fn hero_snapshot(ctx: &Context, tick: i32, samples: &HeroSnapshots) -> Option<He
 struct ChatVisitor {
     messages: Vec<Value>,
     items: items::Transactions,
+    soul_bags: soul_bags::SoulBags,
     player_names: BTreeMap<u32, String>,
     events: Vec<Value>,
     entity_names: BTreeMap<u64, String>,
@@ -272,6 +274,7 @@ impl Visitor for ChatVisitor {
         delta_header: DeltaHeader,
         entity: &Entity,
     ) -> Result<(), Self::Error> {
+        self.soul_bags.observe(ctx.tick(), delta_header, entity);
         self.items.observe(ctx, delta_header, entity);
         if entity.serializer_name_heq(CONTROLLER)
             && let Some(id) = entity
@@ -361,6 +364,9 @@ impl Visitor for ChatVisitor {
                 ctx,
                 CCitadelUserMsgChatMsg::decode(data).map_err(io::Error::other)?,
             );
+        } else if packet_type == CitadelUserMessageIds::KEUserMsgCurrencyChanged as u32 {
+            let msg = CCitadelUserMsgCurrencyChanged::decode(data).map_err(io::Error::other)?;
+            self.soul_bags.currency_changed(ctx, msg);
         } else if packet_type == CitadelUserMessageIds::KEUserMsgItemPurchaseNotification as u32 {
             let notification = CCitadelUserMessageItemPurchaseNotification::decode(data)
                 .map_err(io::Error::other)?;
@@ -406,7 +412,9 @@ pub fn run<R: Read + Seek>(
     }
     let mut items = std::mem::take(&mut parser.visitor_mut().items);
     items.finish_tick(parser.context());
+    let bag_schema = soul_bags::SoulBags::supported(parser.context());
     let mut visitor = parser.into_visitor();
+    visitor.soul_bags.attach(&mut visitor.events, bag_schema);
     // PostMatchDetails arrives after the chats, so fill earlier messages too.
     let unix = visitor.match_start_unix.or_else(|| {
         visitor

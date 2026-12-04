@@ -329,6 +329,7 @@ def init():
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_noname_account_id ON noname (account_id);")
     # c.execute("ALTER MATERIALIZED VIEW shortnames SET TABLESPACE ssd_indexes")
     c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")
+    c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS victim_dropped_souls INTEGER")
     # c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS parser TEXT")
     # c.execute("ALTER TABLE match DROP COLUMN IF EXISTS parser")
     # c.execute("ALTER TABLE players DROP COLUMN IF EXISTS match_ids")

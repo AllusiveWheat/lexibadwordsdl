@@ -106,6 +106,9 @@ the packet's explicit `victim_team` is preserved even if its entity is missing.
 
 Player deaths use `HeroKilled`, including the credited scorer as `killer`, the
 actual `attacker`, and the packet's assister list (`[]` means no assisters).
+`victim_dropped_souls` gives the currency value of the soul bag spawned on the
+victim’s death tick, including bags nobody picks up. It is zero when no bag
+spawns and null when the bag schema, amount, or attribution is unavailable.
 Objective deaths use `BossKilled`, with objective team/mask and bosses remaining.
 `victim_class_id` contains the hero ID for player deaths and the raw
 `BossKilled.entity_killed_class` code for objective deaths; these are separate

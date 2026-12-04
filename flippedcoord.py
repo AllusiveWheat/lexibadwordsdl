@@ -297,7 +297,7 @@ def parsegame(game,whoparsed):
                 # query.execute(f"INSERT INTO playermatches ({",".join(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]})))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}))))}) ON CONFLICT DO NOTHING",list(map(lambda x: x[1],filter(lambda x: x[0] in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}.items()))))
                 # query.execute("INSERT INTO aliases (account_id, personaname, first_match_id, last_match_id) VALUES (%s, %s, %s, %s) ON CONFLICT (account_id, personaname) DO UPDATE SET first_match_id = LEAST(aliases.first_match_id, EXCLUDED.first_match_id), last_match_id = GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)", (data["account_id"], data["personaname"], game["match"]["match_id"], game["match"]["match_id"]))
                 data = list(map(lambda x: {"account_id": x["account_id"], "personaname": x["personaname"], "first_match_id": game["match"]["match_id"], "last_match_id": game["match"]["match_id"]}, game["match"]["players"]))
-                columns = list(filter(lambda x: x in rows["aliases"], data[0]))
+                # columns = list(filter(lambda x: x in rows["aliases"], data[0]))
                 query.execute_values(f"INSERT INTO aliases ({', '.join(rows["aliases"])}) VALUES %s ON CONFLICT (account_id, personaname) DO UPDATE SET first_match_id = LEAST(aliases.first_match_id, EXCLUDED.first_match_id), last_match_id = GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)", list(map(lambda x: list(map(lambda y: x.get(y), rows["aliases"])), data)))
             # print(f"players {time.time()-now:.3f}")
             # now=time.time()
