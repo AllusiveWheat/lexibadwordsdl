@@ -23,5 +23,5 @@ const nonos = [
 
 
 export const match = ((param: string): param is string => {
-	return !nonos.includes(param)
+	return !nonos.includes(param) && /^[0-9]+$/.test(param);
 }) satisfies ParamMatcher;

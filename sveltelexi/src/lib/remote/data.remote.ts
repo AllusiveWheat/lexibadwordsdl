@@ -243,6 +243,25 @@ export const logtimeline = query(v.string(), async (steam64) => {
 	return timeline;
 });
 
+export const getmatchids = query(v.pipe(v.number(), v.integer()), async (account_id) => {
+	let status = 500;
+	try {
+		const response = await fetch(`${API_URL}/match_ids`, {
+			method: 'POST',
+			body: JSON.stringify({ account_id }),
+			headers: { 'Content-Type': 'application/json' }
+		});
+		status = response.status;
+		if (!response.ok) {
+			// error(500);
+			return {match_ids: [],status}
+		}
+		return { match_ids: v.parse(v.array(v.pipe(v.number(), v.integer())), await response.json()),status };
+	} catch {
+		return {match_ids: [],status}
+	}
+});
+
 export const getlucky = query(async () => {
 	let steam64 = '0';
 	// console.log(profile)
@@ -296,7 +315,7 @@ export const search = query(	v.object({
 	let querycount = 0
 	try {
 		const response = await fetch(`${API_URL}/${name.strict && "playerdetails" || "search"}`, {
-			method: 'POST',body: JSON.stringify(name),
+			method: 'POST', body: JSON.stringify({ ...name ,account_id:name.name}),
 				headers: { 'Content-Type': 'application/json' }
 		});
 

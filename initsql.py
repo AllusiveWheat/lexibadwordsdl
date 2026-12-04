@@ -8,6 +8,7 @@ import inspect
 import random
 import threading
 from datetime import datetime
+import time
 try:
     pgpool = pool.ThreadedConnectionPool(5, 300, dsn="postgresql://pguserm:hiddenpassword@postgres:3452/realdb")
 except:
@@ -322,6 +323,10 @@ def init():
         ON m.account_id = p.account_id;
         """) #woa is fancy
     c.execute("ALTER TABLE chat ADD COLUMN IF NOT EXISTS tick INTEGER")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_shortnames_account_id ON shortnames (account_id);")
+
+    c.execute("CREATE MATERIALIZED VIEW IF NOT EXISTS noname AS SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id  ORDER BY   m.matches DESC NULLS LAST limit 10")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_noname_account_id ON noname (account_id);")
     # c.execute("ALTER MATERIALIZED VIEW shortnames SET TABLESPACE ssd_indexes")
     c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")
     # c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS parser TEXT")
@@ -487,3 +492,15 @@ def init():
 if "chat" not in tables:
     init()
 # init()
+
+def refreshmaterials():
+    while True:
+        time.sleep(3600*1)
+        print("refreshing view")
+        with querywrapper() as query:
+            query.execute("SELECT matviewname FROM pg_matviews")
+            for table in map(lambda x: x[0],query.fetchall()):
+                query.execute(f"REFRESH MATERIALIZED VIEW CONCURRENTLY {table}")
+            query.commit()
+
+threading.Thread(target=refreshmaterials).start()

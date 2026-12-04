@@ -38,7 +38,7 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
     selectstring = "SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id"  
     if not name and not output:
         with querywrapper() as query:
-            query.execute(f"{selectstring} ORDER BY   m.matches DESC NULLS LAST limit 10")
+            query.execute(f"SELECT * FROM noname")
             output = list(query.fetchall())
     if len(name) <= 2 and not output:
         with querywrapper() as query:
@@ -58,7 +58,7 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
             output = query.fetchone()   
             # print("HERE")
             if not output:
-                output = (0,"Unknown","fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb",[])
+                output = (0,"Unknown","fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb","https://store.steampowered.com/",[])
     # else: output = None
     if output:
         output = [output] if type(output) != list else output
@@ -82,6 +82,14 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
 
 # print(searchforplayer("[U:1:1028429733]"))
 # print(json.dumps(searchforplayer("soft cl"),indent=4))
+@cached(cache=TTLCache(maxsize=1024, ttl=900))
+def getmatchids(account_id):
+    with querywrapper() as query:
+        now = time.time()
+        query.execute("SELECT match_id FROM playermatches WHERE account_id = %s",(account_id,))
+        print(time.time() - now)
+        return list(map(lambda x: x[0],query.fetchall()))
+
 @cached(cache=TTLCache(maxsize=1024, ttl=900))
 def getmatches(account_id,column="account_id"):
     assert column in ["account_id","match_id"]
@@ -112,7 +120,8 @@ def getevents(account_id,match_id=False):
         query.execute(f"SELECT {",".join(rows["events"])} FROM events WHERE ({match_id and "match_id" or "killer_account_id"} = %s OR {match_id and "match_id" or "victim_account_id"} = %s)",(account_id,account_id))
         return functools.reduce(lambda a,b: {**a,b[rows["events"].index("match_id")]:[*a.get(b[rows["events"].index("match_id")],[]),dict(zip(rows["events"],b,strict=True))]} , query.fetchall(),{})
 
-# @cached(cache=TTLCache(maxsize=1024, ttl=86400))
+
+
 def statsc():
     print("here")
     counts = {}
@@ -138,6 +147,13 @@ def accountidormatchid(request):
         column = "match_id"
     return int(id), column
 
+# @cached(cache=TTLCache(maxsize=1024, ttl=86400))
+@app.before_request
+def before_request():
+    # print("woag")
+    print("request made to",request.base_url)
+
+
 @app.route("/search",methods=["POST","GET"])
 def search():
     print("searching for",(request.args.get("name") or request.get_json()["name"]).lower())
@@ -152,6 +168,14 @@ def messages():
     if not id:
         return {}, 404
     return gething("chat",id,column)
+@app.route("/match_ids",methods=["POST","GET"])
+def match_ids():
+    id, column = accountidormatchid(request)
+    if not id:
+        return {}, 404
+    # print("here")
+    matchids = getmatchids(id)
+    return matchids, 200 if matchids else 404
 
 @app.route("/match",methods=["POST","GET"])
 def matches():
@@ -180,14 +204,14 @@ def events():
 
 @app.route("/playerdetails",methods=["POST","GET"])
 def details():
-    account_id = request.args.get("account_id") or request.get_json()["account_id"]
+    id, column = accountidormatchid(request)
     # def yeilder():
     #     yield json.dumps(player := searchforplayer(account_id,strict=True)) + "\n"
     #     if not player[0]:
     #         return 
     #     yield json.dumps(gething("chat",account_id))
     # return Response(yeilder(), mimetype="application/x-ndjson")
-    return searchforplayer(account_id,strict=True)
+    return searchforplayer(str(id),strict=True)
 @app.route("/lucky")
 def lucky():
     return "1028429733"

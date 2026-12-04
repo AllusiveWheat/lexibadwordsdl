@@ -94,7 +94,7 @@
 {#snippet deadLogo(randomnumber =  Math.floor(Math.random() * 1000))}
 <div>
       <a href="/">
-        <img  src={deadlockLogos[randomnumber%deadlockLogos.length]} height={64} width={"auto"} alt="" />
+        <img  src={logos[randomnumber%logos.length]} height={64} width={"auto"} alt="" />
       </a>
     </div>
 {/snippet}
