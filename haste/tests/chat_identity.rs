@@ -327,3 +327,122 @@ fn each_shop_notification_gets_a_row_with_the_players_current_stats() {
     assert!(items[3]["souls"].is_null());
     assert_eq!(parse_chat(&identities, &[])["items"], json!([]));
 }
+
+#[test]
+fn reused_soul_bag_reports_its_reward_on_each_death() {
+    use haste::valveprotos::deadlock::CCitadelUserMsgHeroKilled;
+
+    let mut demo = b"PBDEMS2\0".to_vec();
+    demo.extend([0; 8]);
+    let schema = CsvcMsgFlattenedSerializer {
+        symbols: [
+            "CCitadel_Pickup_SoulBag",
+            "m_bActive",
+            "bool",
+            "m_iGoldReward",
+            "int32",
+        ]
+        .map(str::to_owned)
+        .to_vec(),
+        fields: [(1, 2), (3, 4)]
+            .map(|(name, ty)| ProtoFlattenedSerializerFieldT {
+                var_name_sym: Some(name),
+                var_type_sym: Some(ty),
+                ..Default::default()
+            })
+            .to_vec(),
+        serializers: vec![ProtoFlattenedSerializerT {
+            serializer_name_sym: Some(0),
+            serializer_version: Some(0),
+            fields_index: vec![0, 1],
+        }],
+        ..Default::default()
+    }
+    .encode_to_vec();
+    let mut data = varint(schema.len() as u64);
+    data.extend(schema);
+    command(&mut demo, 4, CDemoSendTables { data: Some(data) });
+    command(
+        &mut demo,
+        5,
+        CDemoClassInfo {
+            classes: vec![ClassT {
+                class_id: Some(0),
+                network_name: Some("CCitadel_Pickup_SoulBag".into()),
+                ..Default::default()
+            }],
+        },
+    );
+
+    packet(
+        &mut demo,
+        44,
+        CsvcMsgCreateStringTable {
+            name: Some("instancebaseline".into()),
+            num_entries: Some(0),
+            ..Default::default()
+        },
+    );
+    command(
+        &mut demo,
+        13,
+        CDemoFullPacket {
+            string_table: Some(CDemoStringTables {
+                tables: vec![TableT {
+                    table_name: Some("instancebaseline".into()),
+                    items: vec![ItemsT {
+                        str: Some("0".into()),
+                        data: Some(vec![1]),
+                    }],
+                    ..Default::default()
+                }],
+            }),
+            packet: None,
+        },
+    );
+    for (tick, active, reward) in [(42, true, 106), (43, false, 106), (44, true, 211)] {
+        let start = demo.len();
+        packet(
+            &mut demo,
+            319,
+            CCitadelUserMsgHeroKilled {
+                victim_team_number: Some(2),
+                ..Default::default()
+            },
+        );
+        demo[start + 1] = tick;
+        let mut entity = Bits::default();
+        entity.write(0, 6); // First entity, index zero.
+        if tick == 42 {
+            entity.write(2, 2); // CREATE, followed by the serial and spawn group.
+            entity.write(0, 17);
+            entity.varint(0);
+        } else {
+            entity.write(0, 2); // UPDATE the same entity.
+        }
+        entity.write(0, 2); // Two PlusOne paths, for active and reward.
+        entity.write(1, 2); // FieldPathEncodeFinish.
+        entity.write(u64::from(active), 1);
+        entity.varint(2 * reward);
+        let start = demo.len();
+        packet(
+            &mut demo,
+            55,
+            CsvcMsgPacketEntities {
+                updated_entries: Some(1),
+                entity_data: Some(entity.bytes()),
+                ..Default::default()
+            },
+        );
+        demo[start + 1] = tick;
+    }
+    demo.extend([0, 44, 0]);
+    let result = haste::runners::chat_messages::run(std::io::Cursor::new(demo), None).unwrap();
+    let amounts: Vec<_> = result["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["victim_dropped_souls"].as_i64())
+        .collect();
+    assert_eq!(amounts, [Some(106), Some(0), Some(211)]);
+}

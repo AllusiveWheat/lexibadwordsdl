@@ -2,12 +2,15 @@
 use super::{Context, DeltaHeader, Entity, fkey_from_path, fxhash, info_account_id, user_info};
 use crate::valveprotos::deadlock::CCitadelUserMsgCurrencyChanged;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-const BAG_CLASS: u64 = fxhash::hash_bytes(b"CCitadelItemPunchableNeutralGold");
+const SOUL_BAG: u64 = fxhash::hash_bytes(b"CCitadel_Pickup_SoulBag");
+const ACTIVE: u64 = fkey_from_path(&["m_bActive"]);
+const GOLD_REWARD: u64 = fkey_from_path(&["m_iGoldReward"]);
+const LEGACY_PICKUP: u64 = fxhash::hash_bytes(b"CCitadelItemPunchableNeutralGold");
 const LOOT_TYPE: u64 = fkey_from_path(&["m_eLootType"]);
 const SOUL_CONTAINER: i32 = 2;
-const AMOUNT: u64 = fkey_from_path(&["m_nCurrencyValue"]);
+const CURRENCY_VALUE: u64 = fkey_from_path(&["m_nCurrencyValue"]);
 const TEAM: u64 = fkey_from_path(&["m_iTeamNum"]);
 const CREATED: u64 = fkey_from_path(&["m_flCreateTime"]);
 
@@ -21,31 +24,47 @@ pub(super) struct SoulBags {
     // Full packets can CREATE the same live entity again. A reused index has
     // a new creation time.
     last_creation: BTreeMap<i32, Option<u32>>,
+    active_bags: BTreeSet<i32>,
     spawns: BTreeMap<i32, Vec<Bag>>,
     death_losses: BTreeMap<(i32, u32), i32>,
 }
 
 impl SoulBags {
     pub(super) fn observe(&mut self, tick: i32, delta: DeltaHeader, entity: &Entity) {
-        if !matches!(delta, DeltaHeader::CREATE | DeltaHeader::DELETE)
-            || !entity.serializer_name_heq(BAG_CLASS)
-        {
-            return;
-        }
-        if delta == DeltaHeader::DELETE {
-            self.last_creation.remove(&entity.index());
-            return;
-        }
-        if entity.get_value(&LOOT_TYPE) != Some(SOUL_CONTAINER) {
-            return;
-        }
-        let created = entity.get_value::<f32>(&CREATED).map(f32::to_bits);
-        if self.last_creation.insert(entity.index(), created) == Some(created) {
-            return;
-        }
+        let (team, amount_field) = match entity.serializer().serializer_name.hash {
+            SOUL_BAG => {
+                // A neutral bag is pooled: each inactive -> active transition is a
+                // new drop, even when the entity index and creation time stay fixed.
+                if delta == DeltaHeader::DELETE || entity.get_value(&ACTIVE) != Some(true) {
+                    self.active_bags.remove(&entity.index());
+                    return;
+                }
+                if delta == DeltaHeader::LEAVE || !self.active_bags.insert(entity.index()) {
+                    return;
+                }
+                (None, GOLD_REWARD)
+            }
+            LEGACY_PICKUP => {
+                if delta == DeltaHeader::DELETE {
+                    self.last_creation.remove(&entity.index());
+                    return;
+                }
+                if delta != DeltaHeader::CREATE
+                    || entity.get_value(&LOOT_TYPE) != Some(SOUL_CONTAINER)
+                {
+                    return;
+                }
+                let created = entity.get_value::<f32>(&CREATED).map(f32::to_bits);
+                if self.last_creation.insert(entity.index(), created) == Some(created) {
+                    return;
+                }
+                (entity.get_value(&TEAM), CURRENCY_VALUE)
+            }
+            _ => return,
+        };
         self.spawns.entry(tick).or_default().push(Bag {
-            team: entity.get_value(&TEAM),
-            souls: entity.get_value::<i32>(&AMOUNT).filter(|&n| n >= 0),
+            team,
+            souls: entity.get_value::<i32>(&amount_field).filter(|&n| n >= 0),
         });
     }
 
@@ -66,13 +85,18 @@ impl SoulBags {
     }
 
     pub(super) fn supported(ctx: &Context) -> bool {
-        ctx.serializers()
-            .and_then(|s| s.by_name_hash(BAG_CLASS))
-            .is_some_and(|s| {
-                [LOOT_TYPE, AMOUNT]
+        let Some(serializers) = ctx.serializers() else {
+            return false;
+        };
+        let has_fields = |class, fields: &[u64]| {
+            serializers.by_name_hash(class).is_some_and(|s| {
+                fields
                     .iter()
                     .all(|key| s.fields.iter().any(|f| f.var_name.hash == *key))
             })
+        };
+        has_fields(SOUL_BAG, &[ACTIVE, GOLD_REWARD])
+            || has_fields(LEGACY_PICKUP, &[LOOT_TYPE, CURRENCY_VALUE])
     }
 
     pub(super) fn attach(&self, events: &mut [Value], readable: bool) {

@@ -496,7 +496,7 @@ if "chat" not in tables:
 
 def refreshmaterials():
     while True:
-        time.sleep(3600*1)
+        time.sleep(3600*10)
         print("refreshing view")
         with querywrapper() as query:
             query.execute("SELECT matviewname FROM pg_matviews")
