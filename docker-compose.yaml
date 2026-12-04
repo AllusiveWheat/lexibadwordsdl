@@ -42,6 +42,47 @@ services:
     ports:
       - 5435:3000                                                                                                                                                                                                                                                                                                                                                                                                                                                       
     restart: unless-stopped
+  fakegres:
+    image: postgres:17
+    container_name: stuff
+    shm_size: '4gb'
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=2000"
+      - "-c"
+      - "max_parallel_workers_per_gather=3"
+      - "-c"
+      - "max_parallel_workers=6"
+      - "-c"
+      - "max_worker_processes=16"
+      - "-c"
+      - "parallel_setup_cost=100"
+      - "-c"
+      - "parallel_tuple_cost=0.01"
+      - "-c"
+      - "min_parallel_table_scan_size=8MB"
+      - "-c"
+      - "shared_buffers=2GB"  # Adjust based on available RAM
+      - "-c"
+      - "work_mem=256MB"      # Helps with large sorts/regex
+      - "-c"
+      - "maintenance_work_mem=1GB"  # Helps with index creation
+    environment:
+      POSTGRES_USER: pguserm
+      POSTGRES_PASSWORD: hiddenpassword
+      POSTGRES_DB: realdb
+      PGPORT: 3452
+    ports:
+      - "3440:3452"
+    # volumes:
+      # - /mnt/bigdrives/tflogs/db:/var/lib/postgresql/data
+      # -  /mnt/bigdrives/deadlockstuff/db:/var/lib/postgresql/data
+      # -  /mnt/bigdrives/deadlockstuff/backups:/backups
+      # - ./pg-indexes:/pg-indexes
+      # - /mnt/bigdrives/tflogs/logs.sql:/var/logs.sql
+      # - ./dump:/var/bvmountIonlyhavelike7terrabytesofstoragepleasebekindtomethankyouloveyou
+    restart: unless-stopped
   postgres:
     image: postgres:17
     container_name: deadlockdb
@@ -105,7 +146,7 @@ services:
       # - ./tempurature.py:/app/tempurature.py:ro
       - ./flippedcoord.py:/app/test_api.py:ro
       - ./initsql.py:/app/initsql.py:ro
-      - ./tokens.txt:/app/tokens.txt:ro   
+      - ./tokens.txt:/app/tokens.txt
       - ./duckdbtest.py:/app/duckdbtest.py:ro
       - ./.env:/app/.env
       - ./richlexi.py:/app/richlexi.py:ro

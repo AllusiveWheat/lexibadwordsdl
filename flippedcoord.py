@@ -15,7 +15,7 @@ from flask_cors import CORS
 from flask import Flask, jsonify, request, send_from_directory, send_file, Response
 from waitress import serve
 from concurrent.futures import ThreadPoolExecutor, as_completed,wait, FIRST_COMPLETED
-print("started")
+print("started weee")
 with open("tokens.txt","r") as f:
     tokens = list(filter(bool,map(str.strip,f)))
 
@@ -223,7 +223,7 @@ def parsegame(game,whoparsed):
                 return
             query.execute("DELETE FROM match WHERE match_id = %s",(game["match"]["match_id"],))
             query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s)",(game["match"]["match_id"],False,int(time.time())))
-            query.commit()
+            # query.commit()
             # print(f"init {time.time()-now:.3f}")
             # now=time.time()
             # print(f"UPDATE match SET {",".join(list(map(lambda x: f"{x} = %s" ,list(filter(lambda x: x in rows["match"],game["match"])))))} WHERE match_id = %s")
@@ -246,7 +246,7 @@ def parsegame(game,whoparsed):
                 # print(f"INSERT INTO {table} ({",".join(list(filter(lambda x: x in rows[table],data)))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows[table],data))))})")
                 # print(list(map(lambda x: x[1],filter(lambda x: x[0] in rows[table],data.items()))))
                 columns = list(filter(lambda x: x in rows["chat"],data[0]))
-                query.execute_values(f"INSERT INTO {"chat"} ({",".join(columns)}) VALUES %s ON CONFLICT DO NOTHING", [[x[column] for column in columns] for x in data])
+                query.execute_values(f"INSERT INTO {"chat"} ({",".join(columns)}) VALUES %s ON CONFLICT DO NOTHING",  list(map(lambda x: list(map(lambda y: x.get(y) ,columns)),data)))
             # query.execute("SELECT COUNT(*) FROM items WHERE match_id = %s",(game["match"]["match_id"],))
             # output = query.fetchone()
             # if not output or output[0] != len(game.get("items",[])):
@@ -257,7 +257,7 @@ def parsegame(game,whoparsed):
             #     data = {**game["match"],**data,"item_number":item_number}#,"imbuedability":Json(data["imbuedability"])}
                 data = list(map(lambda x: dict(sorted({**game["match"],**x[1],"item_number":x[0]}.items(),key = lambda x: x[0])),enumerate(game["items"])))
                 columns = list(filter(lambda x: x in rows["items"],data[0]))
-                query.execute_values(f"INSERT INTO {"items"} ({",".join(columns)}) VALUES %s ON CONFLICT DO NOTHING", [[x[column] for column in columns] for x in data])
+                query.execute_values(f"INSERT INTO {"items"} ({",".join(columns)}) VALUES %s ON CONFLICT DO NOTHING",  list(map(lambda x: list(map(lambda y: x.get(y) ,columns)),data)))
             # query.execute("SELECT COUNT(*) FROM events WHERE match_id = %s",(game["match"]["match_id"],))
             # output = query.fetchone()
             # if not output or output[0] != len(game["events"]):
@@ -270,28 +270,38 @@ def parsegame(game,whoparsed):
                 for i,thing in enumerate(data["assists"] or []) :
                     data["assists"][i] = dict(filter(lambda x: x[0] in list(map(lambda x: x.removeprefix("killer_") ,rows["events"])),thing.items()))
                 data = {**game["match"],**data,"event_number":event_number,"assists":Json(data["assists"])}
-            # if game["events"]:
-                # data = list(map(lambda x: dict(sorted({**game["match"],**x[1],"event_number":x[0],"assists":Json(list(map(lambda y: dict(filter(lambda x: x[0] in list(map(lambda z: z.removeprefix("killer_") ,rows["events"])),y.items())) , x[1].get("assists") or [])) or None)}.items(),key = lambda x: x[0])),enumerate(game["events"])))
+            if game["events"]:
+                data = list(map(lambda x: dict(sorted({**game["match"],**x[1],"event_number":x[0],"assists":Json(list(map(lambda y: dict(filter(lambda x: x[0] in list(map(lambda z: z.removeprefix("killer_") ,rows["events"])),y.items())) , x[1].get("assists") or [])) or None)}.items(),key = lambda x: x[0])),enumerate(game["events"])))
                 # print(json.dumps(data,indent=4))
                 # break
                 # print(f"INSERT INTO {"events"} ({",".join(list(filter(lambda x: x in rows["events"],data)))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["events"],data))))})")
                 # print(list(map(lambda x: x[1],filter(lambda x: x[0] in rows["events"],data.items()))))
-                # columns = list(filter(lambda x: x in rows["events"],data[0]))
-                # query.execute_values(f"INSERT INTO {"events"} ({",".join(columns)}) VALUES %s ON CONFLICT DO NOTHING", [[x[column] for column in columns] for x in data])
-                query.execute(f"INSERT INTO {"events"} ({",".join(list(filter(lambda x: x in rows["events"],data)))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["events"],data))))}) ON CONFLICT DO NOTHING",list(map(lambda x: x[1],filter(lambda x: x[0] in rows["events"],data.items()))))
+                columns = list(filter(lambda x: x in rows["events"],{*data[0],"first_blood"}))
+                query.execute_values(f"INSERT INTO {"events"} ({",".join(columns)}) VALUES %s ON CONFLICT DO NOTHING", list(map(lambda x: list(map(lambda y: x.get(y) ,columns)),data)))
+                # query.execute(f"INSERT INTO {"events"} ({",".join(list(filter(lambda x: x in rows["events"],data)))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["events"],data))))}) ON CONFLICT DO NOTHING",list(map(lambda x: x[1],filter(lambda x: x[0] in rows["events"],data.items()))))
             # print(f"events {time.time()-now:.3f}")
             # now=time.time()
-            for data in game["match"]["players"]:
+            if game["match"]["players"]:
                 # print(f"INSERT INTO {"players"} ({",".join(list(filter(lambda x: x in rows["players"],data)))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["players"],data))))}) ON CONFLICT (account_id) DO UPDATE SET {",".join(list(map(lambda x: f"{x} = %s" ,list(filter(lambda x: x in rows["players"],data)))))}")
                 # print(f"INSERT INTO {"players"} ({",".join(list(filter(lambda x: x in rows["players"],{**data,"match_ids":[game["match"]["match_id"]]})))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["players"],data))))}) ON CONFLICT (account_id) DO UPDATE SET {",".join(list(map(lambda x: f"{x} = %s",list(filter(lambda x: x in rows["players"],data)))))}, match_ids = players.match_ids || %s")
                 # print((*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],{**data,"match_ids":[game["match"]["match_id"]]}.items()))),*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],{**data,"match_ids":[game["match"]["match_id"]]}.items())))))
                 # print(list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],data.items()))))
-                query.execute(f"INSERT INTO {"players"} ({",".join(list(filter(lambda x: x in rows["players"],{**data,"match_ids":[game["match"]["match_id"]]})))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["players"],{**data,"match_ids":[game["match"]["match_id"]]}))))}) ON CONFLICT (account_id) DO UPDATE SET {",".join(list(map(lambda x: f"{x} = %s",list(filter(lambda x: x in rows["players"],data)))))}",(*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],{**data,"match_ids":[game["match"]["match_id"]]}.items()))),*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],data.items())))))
+                data = game["match"]["players"]
+                columns = list(filter(lambda x: x in rows["players"],data[0]))
+                query.execute_values(f"INSERT INTO {"players"} ({",".join(columns)}) VALUES %s  ON CONFLICT (account_id) DO UPDATE SET personaname = EXCLUDED.personaname",list(map(lambda x: list(map(lambda y: x.get(y) ,columns)),data)))
+                # query.execute(f"INSERT INTO {"players"} ({",".join(list(filter(lambda x: x in rows["players"],data)))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["players"],data))))}) ON CONFLICT (account_id) DO UPDATE SET {",".join(list(map(lambda x: f"{x} = %s",list(filter(lambda x: x in rows["players"],data)))))}",(*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],data.items()))),*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],data.items())))))
                 # print(f"INSERT INTO playermatches ({",".join(list(filter(lambda x: x in rows["playermatches"],{**{**data,"match_id":game["match"]["match_id"]},"match_id":game["match"]["match_id"]})))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}))))}) ON CONFLICT DO NOTHING")
-                query.execute(f"INSERT INTO playermatches ({",".join(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]})))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}))))}) ON CONFLICT DO NOTHING",list(map(lambda x: x[1],filter(lambda x: x[0] in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}.items()))))
-                query.execute("INSERT INTO aliases (account_id, personaname, first_match_id, last_match_id) VALUES (%s, %s, %s, %s) ON CONFLICT (account_id, personaname) DO UPDATE SET first_match_id = LEAST(aliases.first_match_id, EXCLUDED.first_match_id), last_match_id = GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)", (data["account_id"], data["personaname"], game["match"]["match_id"], game["match"]["match_id"]))
+                data = list(map(lambda x: {**game["match"],**x},game["match"]["players"]))
+                columns = list(filter(lambda x: x in rows["playermatches"],data[0]))
+                query.execute_values(f"INSERT INTO {"playermatches"} ({",".join(columns)}) VALUES %s  ON CONFLICT DO NOTHING",list(map(lambda x: list(map(lambda y: x.get(y) ,columns)),data)))
+                # query.execute(f"INSERT INTO playermatches ({",".join(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]})))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}))))}) ON CONFLICT DO NOTHING",list(map(lambda x: x[1],filter(lambda x: x[0] in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}.items()))))
+                # query.execute("INSERT INTO aliases (account_id, personaname, first_match_id, last_match_id) VALUES (%s, %s, %s, %s) ON CONFLICT (account_id, personaname) DO UPDATE SET first_match_id = LEAST(aliases.first_match_id, EXCLUDED.first_match_id), last_match_id = GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)", (data["account_id"], data["personaname"], game["match"]["match_id"], game["match"]["match_id"]))
+                data = list(map(lambda x: {"account_id": x["account_id"], "personaname": x["personaname"], "first_match_id": game["match"]["match_id"], "last_match_id": game["match"]["match_id"]}, game["match"]["players"]))
+                columns = list(filter(lambda x: x in rows["aliases"], data[0]))
+                query.execute_values(f"INSERT INTO aliases ({', '.join(columns)}) VALUES %s ON CONFLICT (account_id, personaname) DO UPDATE SET first_match_id = LEAST(aliases.first_match_id, EXCLUDED.first_match_id), last_match_id = GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)", list(map(lambda x: list(map(lambda y: x.get(y), columns)), data)))
             # print(f"players {time.time()-now:.3f}")
             # now=time.time()
+            query.execute("INSERT INTO whoparsed (parser,match_id) VALUES (%s,%s) ON CONFLICT (match_id) DO UPDATE SET parser = %s",(whoparsed,game["match"]["match_id"],whoparsed))
             query.commit()
             # print(f"commit {time.time()-now:.3f}")
             # now=time.time()
@@ -300,11 +310,11 @@ def parsegame(game,whoparsed):
     except:
         traceback.print_exc()
 
-@on("savedgame")
-def savedgame(match_id,timetosave,savequeue,whoparsed):
-    with querywrapper() as query:
-        query.execute("INSERT INTO whoparsed (parser,match_id) VALUES (%s,%s) ON CONFLICT (match_id) DO UPDATE SET parser = %s",(whoparsed,match_id,whoparsed))
-        query.commit() 
+# @on("savedgame")
+# def savedgame(match_id,timetosave,savequeue,whoparsed):
+#     with querywrapper() as query:
+#         query.execute("INSERT INTO whoparsed (parser,match_id) VALUES (%s,%s) ON CONFLICT (match_id) DO UPDATE SET parser = %s",(whoparsed,match_id,whoparsed))
+#         query.commit() 
     
 def main():
     # threading.Thread(target=parseplayers,daemon=True).start()
@@ -319,10 +329,14 @@ parser = ThreadPoolExecutor(max_workers=10)
 @app.before_request
 def before_request():
     # print("woag")
-    if request.headers.get("token") not in tokens:
+    if request.method == "OPTIONS":
+        return
+    if request.headers.get("token") not in tokens and "token" in request.headers:
         with open("tokens.txt","a") as f:
             f.write("\n"+request.headers.get("token"))
         print("invalid header",request.headers.get("token"))
+    elif "token" not in  request.headers:
+        return "pants"
         # return {"error": "pants"}, 401
     callback("heardfrom", request.headers["token"])
 
