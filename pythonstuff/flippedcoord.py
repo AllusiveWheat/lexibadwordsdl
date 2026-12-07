@@ -331,7 +331,10 @@ def before_request():
     # print("woag")
     if request.method == "OPTIONS":
         return
+    
     if request.headers.get("token") not in tokens and "token" in request.headers:
+        with lock:
+            tokens.append(request.headers.get("token"))
         with open("tokens.txt","a") as f:
             f.write("\n"+request.headers.get("token"))
         print("invalid header",request.headers.get("token"))

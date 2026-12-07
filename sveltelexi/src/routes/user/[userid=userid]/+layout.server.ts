@@ -14,10 +14,10 @@ export const load: LayoutServerLoad = async ({ params, fetch, url, cookies }) =>
 
 	if (cookies.get('client')) {
 		console.log(decodeURIComponent(params.userid))
-		return {profile: search({name: decodeURIComponent(params.userid),strict:true,querycount:0 }), match_ids:  getmatchids( parseInt(decodeURIComponent(params.userid))), promise: true }
+		return {uid: decodeURIComponent(params.userid), profile: search({name: decodeURIComponent(params.userid),strict:true,querycount:0 }), match_ids:  getmatchids( parseInt(decodeURIComponent(params.userid))), promise: true }
 		
 	}
-		return   {profile: await search({name: decodeURIComponent(params.userid),strict:true,querycount:0 }), match_ids:  await getmatchids( parseInt(decodeURIComponent(params.userid))),promise:false}
+		return   {uid: decodeURIComponent(params.userid), profile: await search({name: decodeURIComponent(params.userid),strict:true,querycount:0 }), match_ids:  await getmatchids( parseInt(decodeURIComponent(params.userid))),promise:false}
 
 	
 };

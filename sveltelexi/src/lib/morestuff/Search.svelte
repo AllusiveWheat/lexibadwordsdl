@@ -62,7 +62,7 @@ import type {
     // nvm this check has a use
     const id = match ? matches[0].account_id.toString() : username;
     // console.log(id,"weewqewq",matches[0])
-    await goto((id));
+    await goto(`/user/${(id)}`);
   }
 
   async function onsuggest(id: string, name: string) {
@@ -152,7 +152,7 @@ let luckyid = null
       <div class="searchsuggestionholder">
       <!-- {#if matches.length} -->
         {#each (matches) as value, index (index)}
-          <button type="button" class="suggestion{!index ? ' importantsuggestion' : ''}" onclick={async () => await goto(value["account_id"].toString())}>
+          <button type="button" class="suggestion{!index ? ' importantsuggestion' : ''}" onclick={async () => await goto(`/user/${value["account_id"].toString()}`)}>
             <img
               style="height: 100%"
               src={`https://avatars.fastly.steamstatic.com/${value["avatar"] ? value["avatar"] : 'fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb'}.jpg`}

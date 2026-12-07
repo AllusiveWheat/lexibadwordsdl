@@ -2,14 +2,16 @@
 	// let { data } = $props();
 	// import {}
 		import { page } from '$app/state';
+		import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
 	import { onMount } from 'svelte';
 	import { untrack } from 'svelte';
 	import { search } from '$lib/remote/data.remote'; 
 	// let person = await(search({name:page.params.userid??= "",querycount:10,strict:true}))
-	let skellyresults = $state({ match_ids: [] as number[], actualmatches: [] as Record<number,number>, loading: true,status: 570 });
 	import type { PageData } from './$types';
 		let { data }: { data: PageData } = $props();
 		// let output = $derived(data.match_ids);
+		let uid = $derived(data.uid)
+		let skellyresults = $state({ match_ids: [] as number[], actualmatches: [] as Record<number,number>, loading: true,status: 570 });
 
 	
 		const initial = untrack(() => data);
@@ -20,7 +22,7 @@
 			// console.log(skellyresults)
 			// console.log(initial)
 		} else {
-			console.log("sob here")
+			// console.log("sob here")
 			onMount(() => {
 				Promise.resolve(initial.match_ids).then((result) => {
 					Object.assign(skellyresults, result, { loading: false });
@@ -37,7 +39,10 @@
 	console.log(skellyresults.status)
 </script>
 
+<div>
 
+	I eat french bread {uid}
+</div>
 
 
 

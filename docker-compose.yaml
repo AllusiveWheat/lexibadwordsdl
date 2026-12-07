@@ -135,7 +135,7 @@ services:
         max-buffer-size: "4m"
         max-size: "10m"
     build:
-      context: ./
+      context: ./pythonstuff
       dockerfile: ./dockerfile
     depends_on:
         postgres:
@@ -144,14 +144,14 @@ services:
       # - ./fonts:/app/fonts:ro
       # - ./search.py:/app/search.py:ro
       # - ./tempurature.py:/app/tempurature.py:ro
-      - ./flippedcoord.py:/app/test_api.py:ro
-      - ./initsql.py:/app/initsql.py:ro
-      - ./tokens.txt:/app/tokens.txt
-      - ./duckdbtest.py:/app/duckdbtest.py:ro
-      - ./.env:/app/.env
-      - ./richlexi.py:/app/richlexi.py:ro
+      - ./pythonstuff/flippedcoord.py:/app/test_api.py:ro
+      - ./pythonstuff/initsql.py:/app/initsql.py:ro
+      - ./pythonstuff/tokens.txt:/app/tokens.txt
+      - ./pythonstuff/duckdbtest.py:/app/duckdbtest.py:ro
+      # - ./pythonstuff/.env:/app/.env
+      - ./pythonstuff/richlexi.py:/app/richlexi.py:ro
       - /mnt/bigdrives/demo-status:/var/lib/demo-status
-      # - ./statscache.json:/app/statscache.json:rw
+      # - ./pythonstuff/statscache.json:/app/statscache.json:rw
       # - ./slurcloud.py:/app/slurcloud.py:ro
       # - ./chatfilters:/app/chatfilters:ro
       # - ./wordcloud:/app/wordcloud:ro
@@ -160,7 +160,7 @@ services:
     restart: unless-stopped
   backend:
     build:
-      context: ./
+      context: ./pythonstuff
       dockerfile: ./dockerfile
     depends_on:
         postgres:
@@ -169,8 +169,8 @@ services:
       # - ./fonts:/app/fonts:ro
       # - ./search.py:/app/search.py:ro
       # - ./tempurature.py:/app/tempurature.py:ro
-      - ./backend.py:/app/test_api.py:ro
-      - ./initsql.py:/app/initsql.py:ro
+      - ./pythonstuff/backend.py:/app/test_api.py:ro
+      - ./pythonstuff/initsql.py:/app/initsql.py:ro
       # - ./statscache.json:/app/statscache.json:rw
       # - ./slurcloud.py:/app/slurcloud.py:ro
       # - ./chatfilters:/app/chatfilters:ro

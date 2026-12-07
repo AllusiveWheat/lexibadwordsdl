@@ -1,7 +1,7 @@
 <script lang="ts">
 
 	import { page } from '$app/state';
-	import '../Layout.css';
+	import '../../Layout.css';
 	import { Logo } from "$lib/morestuff/const.svelte";
   import Search from "$lib/morestuff/Search.svelte";
 	import faviconUrl from "$lib/images/logosmall.png";

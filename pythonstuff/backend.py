@@ -20,7 +20,7 @@ print("hello world")
 @cached(cache=TTLCache(maxsize=1024, ttl=900))
 def toaccountid(steamid):
     try:
-        escaped = str(steamid).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_').replace("https://","").replace("steamcommunity.com/profiles/","").removesuffix("/")
+        escaped = str(steamid).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_').replace("https://","").replace("steamcommunity.com/profiles/","").removesuffix("/").strip()
         # print("e",(escaped.endswith("/") and escaped[:-1] or escaped).replace("https://steamcommunity.com/profiles/",""))
         return int(Converter.to_steamID3((escaped.endswith("/") and escaped[:-1] or escaped).replace("https://steamcommunity.com/profiles/","")).rsplit(":",1)[1].removesuffix("]"))
     except: 
@@ -89,6 +89,16 @@ def getmatchids(account_id):
         query.execute("SELECT match_id FROM playermatches WHERE account_id = %s",(account_id,))
         print(time.time() - now)
         return list(map(lambda x: x[0],query.fetchall()))
+
+def getmatchinfo(match_id):
+    with querywrapper() as query:
+        # now = time.time()
+        query.execute("SELECT game_mode, duration_s, match_mode, players, teams, unix, winning_team FROM match WHERE match_id = %s",(match_id,))
+        # print(time.time() - now)
+        stuff = query.fetchone()
+        if not stuff:
+            return
+        return {"game_mode":stuff[0][0], "duration_s":stuff[0][1], "match_mode":stuff[0][2], "players":stuff[0][3], "teams":stuff[0][4], "unistuff[0]":stuff[0][5], "winning_team":stuff[0][6]}
 
 @cached(cache=TTLCache(maxsize=1024, ttl=900))
 def getmatches(account_id,column="account_id"):
@@ -184,6 +194,13 @@ def matches():
         return {}, 404
     print("here")
     return getmatches(id,column)
+@app.route("/matchinfo",methods=["POST","GET"])
+def matches():
+    id, column = accountidormatchid(request)
+    if not id:
+        return {}, 404
+    # print("here")
+    return getmatchinfo(id)
 @app.route("/items",methods=["POST","GET"])
 def items():
     id, column = accountidormatchid(request)
