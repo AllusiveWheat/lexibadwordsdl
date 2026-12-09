@@ -10,7 +10,7 @@
 	import * as v from 'valibot';
 
 	const datedMatch = object({ match_id: number(), unix: number() });
-
+	const matchIds = v.array(v.number());
 	// let {steam64:string,profiledefault = {} as Userdetails} = $props();
 	// import { mousePosition } from './store.js';
 	async function copylink(steam64: string) {
@@ -106,7 +106,15 @@
 				{:catch error}
 	
 				{/await} -->
-		
+			{#await matchcount then { data }}
+					{#if v.is(matchIds, data)}
+						<div class="badwordcounterw">
+							{data.length} {data.length === 1 ? 'match' : 'matches'}
+						</div>
+					{/if}
+				{:catch error}
+					<!-- could not load profile for {steam64} {error.message} -->
+				{/await}
 		
 				{#await mostrecentmatch then { data }}
 					{#if is(datedMatch, data)}
