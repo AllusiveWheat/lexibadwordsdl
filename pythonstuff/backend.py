@@ -98,7 +98,7 @@ def getmatchinfo(match_id):
         stuff = query.fetchone()
         if not stuff:
             return
-        return {"game_mode":stuff[0][0], "duration_s":stuff[0][1], "match_mode":stuff[0][2], "players":stuff[0][3], "teams":stuff[0][4], "unistuff[0]":stuff[0][5], "winning_team":stuff[0][6]}
+        return {"game_mode":stuff[0], "duration_s":stuff[1], "match_mode":stuff[2], "players":dict(map(lambda x: (x["account_id"],x),stuff[3])), "teams":dict(map(lambda x: (x["team"],x),stuff[4])), "unix":stuff[5], "winning_team":stuff[6]}
 
 @cached(cache=TTLCache(maxsize=1024, ttl=900))
 def getmatches(account_id,column="account_id"):
@@ -185,6 +185,8 @@ def match_ids():
         return {}, 404
     # print("here")
     matchids = getmatchids(id)
+    print("here")
+    # time.sleep(5)
     return matchids, 200 if matchids else 404
 
 @app.route("/match",methods=["POST","GET"])
@@ -192,13 +194,13 @@ def matches():
     id, column = accountidormatchid(request)
     if not id:
         return {}, 404
-    print("here")
     return getmatches(id,column)
 @app.route("/matchinfo",methods=["POST","GET"])
-def matches():
+def getmantchinfo():
     id, column = accountidormatchid(request)
     if not id:
         return {}, 404
+    # time.sleep(5)
     # print("here")
     return getmatchinfo(id)
 @app.route("/items",methods=["POST","GET"])

@@ -165,7 +165,7 @@ let luckyid = null
           </button>
         {/each}
           {#if matches.length}
-                  <div class="notice">Log counts are only for usernames that match the search</div>
+                  <!-- <div class="notice">Log counts are only for usernames that match the search</div> -->
 
           {:else}
              <button type="button" class="suggestion importantsuggestion" onclick={() => searchforthing(inputRef.value)}>

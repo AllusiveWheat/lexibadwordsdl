@@ -78,11 +78,39 @@ export type PlayedWithResponse = {
 
 
 export type Playerdeadlock = {
-    avatar: string,
-    match_count: number
-    personaname: string
-    profileurl: string
     account_id: number
+    personaname: string
+    avatar?: string
+    match_count?: number
+    profileurl?: string
+    uid?: number | null
+    player_slot?: number | null
+    team?: number | null
+    lobby_team?: number | null
+    class?: string | null
+    class_id?: number | null
+    kills?: number | null
+    deaths?: number | null
+    assists?: number | null
+}
+
+export type matchdata = {
+    duration_s: number | null
+    game_mode: string | null
+    match_mode: string | null
+    players: Record<string, Playerdeadlock>
+    teams: Record<number,{
+        team: number
+        lobby_team: number
+        player_count: number
+        kills: number | null
+        deaths: number | null
+        assists: number | null
+        score: number | null
+        souls: number | null
+    }>
+    unix: number | null
+    winning_team: number | null
 }
 
 export type Stats = Record<string,number>

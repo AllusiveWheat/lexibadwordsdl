@@ -355,11 +355,11 @@ export const pullinfo = query(	v.object({
 			let stuff =  await response.json()
 			output = stuff
 		} else {
-			error(500);
+			return { data: {},status}
 		}
 	} catch {
-		error(500, { message: status.toString() });
+		return { data: {},status}
 	}
 	// console.log("here")
-	return output;
+	return {data: output,status}
 });

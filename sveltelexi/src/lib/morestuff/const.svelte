@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import type { matchdata } from "./types";
   import ionLogo from "$lib/images/ion_cropped_croppedsmall.png";
   import legionLogo from "$lib/images/legion_cropped_croppedsmall.png";
   import northstarLogo from "$lib/images/northstar2_cropped_croppedsmall.png";
@@ -63,6 +64,51 @@
   // import copylogo from "$lib/images/copy.svg";
 
   export { ClassLogo, Logo,copy ,lucky,deadLogo};
+
+  export const defaultmatch: matchdata = {
+    duration_s: 512,
+    game_mode: "StreetBrawl",
+    match_mode: "Unranked",
+    players: {
+      "0": {
+        account_id: 0,
+        assists: 1,
+        class: "hero_forge",
+        class_id: 8,
+        deaths: 3,
+        kills: 0,
+        lobby_team: 0,
+        personaname: "0",
+        player_slot: 4,
+        team: 5,
+        uid: 0
+      },
+    },
+    teams: {
+      "2": {
+        assists: 2,
+        deaths: 11,
+        kills: 1,
+        lobby_team: 0,
+        player_count: 4,
+        score: 0,
+        souls: 89600,
+        team: 2
+      },
+      "3": {
+        assists: 33,
+        deaths: 1,
+        kills: 11,
+        lobby_team: 1,
+        player_count: 4,
+        score: 3,
+        souls: 89600,
+        team: 3
+      }
+    },
+    unix: 0,
+    winning_team: 3
+  };
 
   export const deadlockLogos = [abramsLogo, artistLogo, astroLogo, babaLogo, bebopLogo, billyLogo, calicoLogo, chessmasterLogo, deadpackLogo, doormanLogo, drifterLogo, dynamoLogo, familiarLogo, fencerLogo, geistLogo, genericLogo, greyTalonLogo, hazeLogo, infernusLogo, ivyLogo, kelvinLogo, krillLogo, lashLogo, magicianLogo, mcginnisLogo, minaLogo, mirageLogo, necroLogo, nurseLogo, paradoxLogo, patienceLogo, pocketLogo, priestLogo, ratkingLogo, sevenLogo, shivLogo, unicornLogo, victorLogo, vindictaLogo, viscousLogo, vyperLogo, wardenLogo, werewolfLogo, wraithLogo, yamatoLogo] as const;
 

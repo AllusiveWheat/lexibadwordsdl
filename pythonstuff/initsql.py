@@ -494,14 +494,3 @@ if "chat" not in tables:
     init()
 # init()
 
-def refreshmaterials():
-    while True:
-        time.sleep(3600*10)
-        print("refreshing view")
-        with querywrapper() as query:
-            query.execute("SELECT matviewname FROM pg_matviews")
-            for table in map(lambda x: x[0],query.fetchall()):
-                query.execute(f"REFRESH MATERIALIZED VIEW CONCURRENTLY {table}")
-            query.commit()
-
-threading.Thread(target=refreshmaterials).start()

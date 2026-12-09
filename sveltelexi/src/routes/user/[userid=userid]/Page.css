@@ -1,0 +1,105 @@
+	.matchholder {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(200px, calc(50% - 5px)), 1fr));
+		gap: 10px;
+	}
+
+	.match {
+		/* background: #666; */
+		/* padding: 12px 0; */
+		border-radius:5px;
+		overflow:hidden;
+		/* text-align: center; */
+	}
+
+	.thethingatthetopofamatch {
+		height:6px;
+		width:100%
+	}
+	.not_scored
+{
+    opacity: 0.75;
+    background-color: gradient( linear, 0% 0%, 0% 100%, from( #000000 ), to( #707070 ) );
+}
+
+
+/* Prettified by Source 2 Viewer 21.1.0.0 - https://valveresourceformat.github.io */
+
+.CitadelMatchHistoryBlockLarge
+{
+    /* width: 275px; */
+    height: 120px;
+    max-height: 120px;
+    background-image: linear-gradient(to bottom, #000000, #707070);
+    /* flow-children: down; */
+	display:flex;
+	flex-direction: column;
+    /* margin-right: 10px; */
+    border-radius: 5px;
+    overflow:hidden;
+}
+
+.CitadelMatchHistoryBlockLarge:hover
+{
+    /* brightness: 1.3; */
+    background-color: #333;
+}
+
+.heroImg
+{
+    height: 100%;
+    width: 95px;
+    /* horizontal-align: right; */
+}
+
+.arrowIcon
+{
+    background-image: url("s2r://panorama/images/icons/arrow_east.vsvg");
+    width: 15px;
+    height: 15px;
+    vertical-align: middle;
+    margin-left: 5px;
+    opacity: 0.6;
+    background-size: contain;
+    background-repeat: no-repeat;
+}
+.loss
+{
+    background-image: linear-gradient(to bottom, #000000, #2c1111);
+}
+
+.win
+{
+    background-image: linear-gradient(to bottom, #000000, #0e2518);
+}
+
+/* .draw
+{
+    background-color: pink;
+} */
+ .teamStripe{
+    width:100%; height:6px;
+    background-color: linear-gradient(to bottom, #000000, #606060);
+    
+}
+.win .teamStripe
+{
+    background-color: rgb(82, 172, 82);
+    background-color: rgb(80, 194, 80);
+}
+
+/* .draw .teamStripe
+{
+    background-color: pink;
+} */
+.loss .teamStripe
+{
+    background-color: rgb(96, 41, 41);
+}
+
+.shovestufftorightandleft{
+    display:flex;
+    justify-content: space-between;
+    width:100%;
+    height:100%;
+}

@@ -1,57 +1,100 @@
 <script lang="ts">
 	// let { data } = $props();
 	// import {}
-		import { page } from '$app/state';
-		import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
+	import './Page.css';
+	import Matchbanner from '$lib/morestuff/matchbanner.svelte';
+	import { page } from '$app/state';
+
+	import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
 	import { onMount } from 'svelte';
 	import { untrack } from 'svelte';
-	import { search } from '$lib/remote/data.remote'; 
+	import { search } from '$lib/remote/data.remote';
 	// let person = await(search({name:page.params.userid??= "",querycount:10,strict:true}))
 	import type { PageData } from './$types';
-		let { data }: { data: PageData } = $props();
-		// let output = $derived(data.match_ids);
-		let uid = $derived(data.uid)
-		let skellyresults = $state({ match_ids: [] as number[], actualmatches: [] as Record<number,number>, loading: true,status: 570 });
+	let { data }: { data: PageData } = $props();
+	// let output = $derived(data.match_ids);
+	let skellyresults = $state({
+		match_ids: [] as number[],
+		actualmatches: [] as Record<number, number>,
+		loading: true,
+		status: 570
+	});
 
-	
-		const initial = untrack(() => data);
+	let resetpls = $state(0);
+	const initial = untrack(() => data);
 
-		if (!initial.promise) {
-			// console.log("woa here")
-			Object.assign(skellyresults, initial.match_ids,initial.profile, { loading: false });
-			// console.log(skellyresults)
-			// console.log(initial)
-		} else {
-			// console.log("sob here")
-			onMount(() => {
-				Promise.resolve(initial.match_ids).then((result) => {
+	if (!initial.promise) {
+		// console.log("woa here")
+		Object.assign(skellyresults, initial.match_ids, initial.profile, { loading: false });
+		// console.log(skellyresults)
+		// console.log(initial)
+	} else {
+		// console.log("sob here")
+		onMount(() => {
+			Promise.resolve(initial.match_ids)
+				.then((result) => {
 					Object.assign(skellyresults, result, { loading: false });
-				}).catch(() => {
+					resetpls++;
+					console.log('yipee');
+				})
+				.catch(() => {
 					Object.assign(skellyresults, { status: 500, loading: false });
 				});
-				Promise.resolve(initial.profile).then((result) => {
+			Promise.resolve(initial.profile)
+				.then((result) => {
 					Object.assign(skellyresults, result, { loading: false });
-				}).catch(() => {
+				})
+				.catch(() => {
 					Object.assign(skellyresults, { status: 500, loading: false });
 				});
-			});
+		});
+	}
+	console.log(skellyresults.status);
+	let shouldshow: number = $state(0);
+
+	async function loadmore(stateChanger: StateChanger) {
+		// console.log("tried to load more",resetpls)
+
+		if ((!resetpls && initial.promise) || shouldshow >= skellyresults.match_ids.length) {
+			// console.log("here")
+			stateChanger.complete();
+			return;
 		}
-	console.log(skellyresults.status)
+		shouldshow++;
+		// const gen = reloadKey;
+		// const justloaded: {statuscode:number,videos:Array<Video>} =
+		// 	await morevideos({ mostrecentindex: videos.at(-1)?.id ?? -1, filters: activeFilters })
+		// if (gen !== reloadKey) return; // filters changed mid-flight; drop stale page
+		// if (justloaded.statuscode == 200){
+		// 	if (justloaded.videos.length == 0){
+
+		// 	return
+		// }
+		// extra = [...extra,...justloaded.videos]
+		stateChanger.loaded();
+		// return
+	}
 </script>
 
-<div>
 
-	I eat french bread {uid}
+<div class="matchholder">
+	{#each skellyresults.match_ids.slice(0, shouldshow) as match_id, i}
+		<!-- <div class="match">{match_id} -->
+
+<Matchbanner match_id ={match_id} account_id={parseInt(page.params.userid??= "")}/>
+
+		<!-- </div> -->
+	{/each}
 </div>
-
-
-
+<InfiniteLoading
+	on:infinite={(event) => loadmore(event.detail)}
+	distance={300}
+	identifier={resetpls}
+/>
 
 <svelte:head>
-<meta property="og:title" content={`LexiSlurs${skellyresults.status}`} />
+	<meta property="og:title" content={`LexiSlurs${skellyresults.status}`} />
 </svelte:head>
-
-
 
 <!-- <svelte:head>
 	<title>{statuscode === 200 ? personresults.currentusername : 'LexiSlurs'}</title>
