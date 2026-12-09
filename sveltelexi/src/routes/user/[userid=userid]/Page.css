@@ -54,7 +54,7 @@
 
 .arrowIcon
 {
-    background-image: url("s2r://panorama/images/icons/arrow_east.vsvg");
+    /* background-image: url("s2r://panorama/images/icons/arrow_east.vsvg"); */
     width: 15px;
     height: 15px;
     vertical-align: middle;

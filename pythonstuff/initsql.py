@@ -327,7 +327,16 @@ def init():
 
     c.execute("CREATE MATERIALIZED VIEW IF NOT EXISTS noname AS SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id  ORDER BY   m.matches DESC NULLS LAST limit 10")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_noname_account_id ON noname (account_id);")
-    # c.execute("ALTER MATERIALIZED VIEW shortnames SET TABLESPACE ssd_indexes")
+    c.execute("""
+        CREATE MATERIALIZED VIEW IF NOT EXISTS mostrecentmatch AS
+        SELECT DISTINCT ON (pm.account_id) pm.account_id, m.match_id, m.unix
+        FROM playermatches AS pm
+        JOIN match AS m ON m.match_id = pm.match_id
+        ORDER BY pm.account_id, m.unix DESC NULLS LAST, m.match_id DESC
+    """)
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mostrecentmatch_account_id ON mostrecentmatch (account_id)")
+    c.execute("ALTER MATERIALIZED VIEW mostrecentmatch SET TABLESPACE ssd_indexes")
+    c.execute("ALTER INDEX idx_mostrecentmatch_account_id SET TABLESPACE ssd_indexes")
     c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")
     c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS victim_dropped_souls INTEGER")
     # c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS parser TEXT")
@@ -343,9 +352,9 @@ def init():
     # c.execute("CREATE INDEX IF NOT EXISTS idx_events_match_id ON events (match_id)")
     # c.execute("CREATE INDEX IF NOT EXISTS idx_chat_match_id ON chat (match_id)")
     # c.execute("CREATE INDEX IF NOT EXISTS idx_items_match_id ON items (match_id)")
-    c.execute("DROP INDEX IF EXISTS idx_events_match_id")
-    c.execute("DROP INDEX IF EXISTS idx_chat_match_id")
-    c.execute("DROP INDEX IF EXISTS idx_items_match_id")
+    # c.execute("DROP INDEX IF EXISTS idx_events_match_id")
+    # c.execute("DROP INDEX IF EXISTS idx_chat_match_id")
+    # c.execute("DROP INDEX IF EXISTS idx_items_match_id")
     # print("5")
     c.execute("CREATE INDEX IF NOT EXISTS idx_items_account_id ON items (account_id)")
     # c.execute("CREATE INDEX IF NOT EXISTS idx_match_parsedcorrectly ON match (parsedcorrectly)")

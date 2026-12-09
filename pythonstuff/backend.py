@@ -30,6 +30,12 @@ def toaccountid(steamid):
 # print(toaccountid(1028429733+76561197960265728 ))
 # print(toaccountid(1028429733 ))
 @cached(cache=TTLCache(maxsize=1000, ttl=3600))
+def mostrecentmatch(account_id):
+    with querywrapper() as query:
+        query.execute("SELECT match_id, unix FROM mostrecentmatch WHERE account_id = %s", (account_id,))
+        row = query.fetchone()
+        return {"match_id": row[0], "unix": row[1]} if row else {}
+@cached(cache=TTLCache(maxsize=1000, ttl=3600))
 def searchforplayer(name,limit=10,offset=0,strict=False):
     now = time.time()
     limit = int(limit)
@@ -86,7 +92,7 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
 def getmatchids(account_id):
     with querywrapper() as query:
         now = time.time()
-        query.execute("SELECT match_id FROM playermatches WHERE account_id = %s",(account_id,))
+        query.execute("SELECT match_id FROM playermatches WHERE account_id = %s ORDER BY match_id DESC",(account_id,))
         print(time.time() - now)
         return list(map(lambda x: x[0],query.fetchall()))
 
@@ -231,6 +237,18 @@ def details():
     #     yield json.dumps(gething("chat",account_id))
     # return Response(yeilder(), mimetype="application/x-ndjson")
     return searchforplayer(str(id),strict=True)
+
+@app.route("/recentmatch",methods=["POST","GET"])
+def recentmatch():
+    id, column = accountidormatchid(request)
+    # def yeilder():
+    #     yield json.dumps(player := searchforplayer(account_id,strict=True)) + "\n"
+    #     if not player[0]:
+    #         return 
+    #     yield json.dumps(gething("chat",account_id))
+    # return Response(yeilder(), mimetype="application/x-ndjson")
+    return mostrecentmatch(str(id))
+
 @app.route("/lucky")
 def lucky():
     return "1028429733"

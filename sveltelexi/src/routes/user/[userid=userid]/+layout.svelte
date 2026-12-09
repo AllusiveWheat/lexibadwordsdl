@@ -20,7 +20,8 @@
 
           <Search classNameform="bigsearchform" classNameinput="bigsearchinput" classnamebutton="bigsearchbutton" />
     {#key page.params.userid}
-        {@render children()}
+    <div class="marginpls">
+        {@render children()}</div>
   {/key}
       </div>
  

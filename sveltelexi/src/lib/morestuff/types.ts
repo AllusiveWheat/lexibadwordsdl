@@ -1,3 +1,5 @@
+import * as v from 'valibot';
+
 export type Userdetails = {
     currentusername: string
     nonowords: Array<Badmessage>
@@ -77,22 +79,24 @@ export type PlayedWithResponse = {
 }
 
 
-export type Playerdeadlock = {
-    account_id: number
-    personaname: string
-    avatar?: string
-    match_count?: number
-    profileurl?: string
-    uid?: number | null
-    player_slot?: number | null
-    team?: number | null
-    lobby_team?: number | null
-    class?: string | null
-    class_id?: number | null
-    kills?: number | null
-    deaths?: number | null
-    assists?: number | null
-}
+export const Playerdeadlock = v.object({
+    account_id: v.number(),
+    personaname: v.string(),
+    avatar: v.nullish(v.string()),
+    match_count: v.nullish(v.number()),
+    profileurl: v.nullish(v.string()),
+    uid: v.nullish(v.number()),
+    player_slot: v.nullish(v.number()),
+    team: v.nullish(v.number()),
+    lobby_team: v.nullish(v.number()),
+    class: v.nullish(v.string()),
+    class_id: v.nullish(v.number()),
+    kills: v.nullish(v.number()),
+    deaths: v.nullish(v.number()),
+    assists: v.nullish(v.number())
+});
+
+export type Playerdeadlock = v.InferOutput<typeof Playerdeadlock>;
 
 export type matchdata = {
     duration_s: number | null

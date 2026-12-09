@@ -13,6 +13,6 @@ def refreshmaterials():
                 query.execute(f"REFRESH MATERIALIZED VIEW CONCURRENTLY {table}")
             query.commit()
         print("DONE :D")
-        time.sleep(3600*4)
+        time.sleep(3600*12)
 
 threading.Thread(target=refreshmaterials).start()

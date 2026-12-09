@@ -2,6 +2,7 @@
 	// let { data } = $props();
 	// import {}
 	import './Page.css';
+	import Profile from '$lib/morestuff/profile.svelte';
 	import Matchbanner from '$lib/morestuff/matchbanner.svelte';
 	import { page } from '$app/state';
 
@@ -75,7 +76,7 @@
 		// return
 	}
 </script>
-
+	<Profile account_id={parseInt(page.params.userid??= "")}  />
 
 <div class="matchholder">
 	{#each skellyresults.match_ids.slice(0, shouldshow) as match_id, i}

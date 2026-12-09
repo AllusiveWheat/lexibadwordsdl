@@ -67,6 +67,12 @@ body.page-transition #page-content {
   align-items: center;
   flex-direction: column;
 }
+.marginpls{
+  margin:20px;
+  display:flex;
+  flex-direction:column;
+  gap: 10px
+}
 
 .mainthing {
   

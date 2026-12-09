@@ -63,7 +63,7 @@
   import yamatoLogo from "$lib/images/yamato_bg_psd.png";
   // import copylogo from "$lib/images/copy.svg";
 
-  export { ClassLogo, Logo,copy ,lucky,deadLogo};
+  export { ClassLogo, Logo,copy ,lucky,deadLogo,arrow};
 
   export const defaultmatch: matchdata = {
     duration_s: 512,
@@ -74,7 +74,7 @@
         account_id: 0,
         assists: 1,
         class: "hero_forge",
-        class_id: 8,
+        class_id: 59,
         deaths: 3,
         kills: 0,
         lobby_team: 0,
@@ -167,3 +167,7 @@
 {#snippet lucky()}
           <svg fill="rgba(170,170,170,1)"xmlns="http://www.w3.org/2000/svg" height="100%" viewBox="0 -960 960 960" width="24px" ><path d="M342.5-257.5Q360-275 360-300t-17.5-42.5Q325-360 300-360t-42.5 17.5Q240-325 240-300t17.5 42.5Q275-240 300-240t42.5-17.5Zm0-360Q360-635 360-660t-17.5-42.5Q325-720 300-720t-42.5 17.5Q240-685 240-660t17.5 42.5Q275-600 300-600t42.5-17.5Zm180 180Q540-455 540-480t-17.5-42.5Q505-540 480-540t-42.5 17.5Q420-505 420-480t17.5 42.5Q455-420 480-420t42.5-17.5Zm180 180Q720-275 720-300t-17.5-42.5Q685-360 660-360t-42.5 17.5Q600-325 600-300t17.5 42.5Q635-240 660-240t42.5-17.5Zm0-360Q720-635 720-660t-17.5-42.5Q685-720 660-720t-42.5 17.5Q600-685 600-660t17.5 42.5Q635-600 660-600t42.5-17.5ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Z"/></svg>
 {/snippet}
+{#snippet arrow()}
+#<svg width="217" height="201" viewBox="0 0 217 201" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M117.604 200.096L92.0545 174.387L147.48 118.241L0.713455 118.241L0.713455 81.9502L147.48 81.9502L92.0545 25.8048L117.604 0.0957046L216.098 100.096L117.604 200.096Z" fill="white"/>
+</svg>{/snippet}
